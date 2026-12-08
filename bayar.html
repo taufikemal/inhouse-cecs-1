@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konfirmasi Pembayaran CECS</title>
+<meta name="claude:search" content="Halaman konfirmasi pembayaran untuk peserta penataran World Athletics CECS Level I Yogyakarta 2027. Peserta melihat ringkasan tagihan dan rekening tujuan, lalu mengunggah bukti transfer DP atau pelunasan beserta nominal dan tanggal transfer. Tampilan pita navy bergaris lintasan dengan kartu putih, mengikuti identitas IN HOUSE SPORTS RESEARCH.">
+<!-- URL Web App Apps Script (…/exec). Kosong = mode pratinjau. -->
+<meta name="ihsr-api" content="https://script.google.com/macros/s/AKfycbxbecUQvfnlhh-B6bbf2ZieM3GWspyKW3hPrjeUILHu7SCNk6DWLXfFX8a8VaNZhXL7/exec">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+/* VOICE formal: a payment desk slip, exact and reassuring
+   IDEA the IHSR registration band continued: one bill, one bank slip, one upload
+   PICTURE the bank slip card (navy gradient) with the account number large
+   COLOUR navy #0B2E6B / deep #061a38, white card on #eff4fa, blue #1E7BFF action
+   TYPE Inter 850 display tight + Inter text
+   LAYOUT navy band with title and bill; one 760px column: summary, slip, form */
+:root{color-scheme:light;--navy:#0B2E6B;--deep:#061a38;--blue:#1E7BFF;--ink:#0a1528;--muted:#5c6c82;--line:#d3deeb;--soft:#eff4fa;--err:#c3261b;--dis:#f2f5f9;--disink:#97a5b6;--disline:#e1e7ef}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--soft);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
+em{font-style:italic}
+.wrap{width:min(calc(100% - 32px),760px);margin-inline:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.demo{background:#fff4d6;color:#5a4200;font-size:.84rem;padding:10px 0;border-bottom:1px solid #f0dca0}
+.top{background:linear-gradient(120deg,#021025 0%,var(--deep) 45%,var(--navy) 100%);color:#fff;position:relative;overflow:hidden;padding:22px 0 28px}
+.top::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background:repeating-linear-gradient(115deg,transparent 0,transparent 140px,rgba(114,178,255,.13) 141px,transparent 143px)}
+.top>.wrap{position:relative}
+.brand{display:inline-flex;align-items:center;gap:11px;color:#fff}
+.logo{width:40px;height:40px;display:block}
+.bc{display:flex;flex-direction:column;line-height:1.1;gap:3px}
+.bc strong{font-weight:900;letter-spacing:-.045em;font-size:1.05rem}
+.bc small{font-size:.5rem;letter-spacing:.26em;font-weight:700}
+.eyebrow{font-weight:800;font-size:.7rem;letter-spacing:.17em;text-transform:uppercase;color:#80bcff;margin:28px 0 12px}
+.top h1{font-size:clamp(2rem,5vw,3rem);font-weight:850}
+.top h1 span{color:#85c3ff}
+.bill{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:22px 0 0;border-top:1px solid rgba(255,255,255,.22);border-bottom:1px solid rgba(255,255,255,.22);padding:14px 0}
+.bill div{padding:0 16px;border-right:1px solid rgba(255,255,255,.2)}
+.bill div:first-child{padding-left:0}.bill div:last-child{border-right:0}
+.bill dt{color:#a9c7ea;font-size:.7rem;font-weight:700}
+.bill dd{margin:3px 0 0;font-size:clamp(1rem,2.6vw,1.25rem);font-weight:800;white-space:nowrap}
+.bill dd.big{color:#9fd0ff}
+@media(max-width:560px){.bill{grid-template-columns:1fr 1fr;gap:12px 0}.bill div:nth-child(2){border-right:0}.bill div:nth-child(3){padding-left:0}}
+</style>
+<div class="demo" id="demo" hidden><div class="wrap">Mode pratinjau: data contoh, bukti tidak dikirim.</div></div>
+<header class="top">
+  <div class="wrap">
+    <span class="brand" aria-label="IN HOUSE SPORTS RESEARCH"><img class="logo" src="assets/ihsr-icon-128.png" width="40" height="40" alt="" aria-hidden="true"><span class="bc"><strong>IN HOUSE</strong><small>SPORTS RESEARCH</small></span></span>
+    <p class="eyebrow" id="eyebrow">Konfirmasi pembayaran • World Athletics CECS Level I</p>
+    <h1 id="title">Konfirmasi Pembayaran.<br><span>Yogyakarta 2027.</span></h1>
+    <dl class="bill" id="bill" hidden>
+      <div><dt>Harga Paket</dt><dd id="bHarga">-</dd></div>
+      <div><dt id="bLabel">DP Minimum (50%)</dt><dd class="big" id="bAmount">-</dd></div>
+      <div><dt>Sudah Diterima</dt><dd id="bDiterima">-</dd></div>
+    </dl>
+  </div>
+</header>
+
+<style>
+main{padding:26px 0 60px}
+.card{background:#fff;border:1px solid #dbe5ef;border-radius:14px;padding:clamp(20px,4vw,32px);box-shadow:0 22px 54px rgba(11,46,107,.08)}
+.card+.card{margin-top:16px}
+.card h2{font-size:clamp(1.4rem,3vw,1.7rem);font-weight:850;color:var(--navy)}
+.lead{color:var(--muted);margin:8px 0 18px;font-size:.95rem}
+.sum{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:6px 16px;margin:0;font-size:.92rem}
+.sum dt{color:var(--muted)}.sum dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:480px){.sum{grid-template-columns:minmax(0,1fr)}.sum dd{margin-bottom:6px}}
+.slip{margin-top:18px;border-radius:14px;color:#fff;background:linear-gradient(120deg,#061a38,#0B2E6B 55%,#1E7BFF);padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:end}
+.slip small{color:#a9c7ea;font-size:.78rem;grid-column:1/-1}
+.slip .bank{font-weight:700;color:#cfe5ff;font-size:.9rem}
+.slip .no{font-size:clamp(1.5rem,5vw,2rem);font-weight:850;letter-spacing:.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.slip .an{font-size:.92rem}
+.slip .note{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.18);margin-top:10px;padding-top:10px;font-size:.82rem;color:#cfe5ff}
+.copy{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;font:700 .82rem Inter,sans-serif;border-radius:8px;min-height:40px;padding:0 14px;cursor:pointer;grid-row:2/5;grid-column:2;align-self:center}
+.copy:hover{background:rgba(255,255,255,.22)}
+.copy:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
+@media(max-width:560px){.slip{grid-template-columns:minmax(0,1fr)}.copy{grid-row:auto;grid-column:1;justify-self:start;margin-top:8px}}
+.info{border-radius:10px;padding:12px 14px;font-size:.88rem;line-height:1.55;margin-top:14px}
+.info.blue{background:#eef5ff;color:#163a66;border:1px solid #cfe0f7}
+.info.amber{background:#fff4d6;color:#5a4200;border:1px solid #f0dca0}
+.info.red{background:#fdecea;color:#8a1c13;border:1px solid #f3c3bd}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.full{grid-column:1/-1}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+.f>label,.f>.lab{display:block;font-weight:700;font-size:.9rem;margin-bottom:6px;color:#10223a}
+.req{color:var(--blue)}
+.hint{display:block;font-size:.8rem;color:var(--muted);margin-top:5px;line-height:1.45}
+input[type=text],input[type=date],select{width:100%;font:16px/1.4 Inter,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:11px 12px;min-height:48px}
+input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(30,123,255,.15)}
+.money{position:relative}
+.money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
+.money input{padding-left:38px;font-variant-numeric:tabular-nums;font-weight:700}
+.bad input,.bad select,.bad .drop,.bad .opts label{border-color:var(--err)}
+.err{display:none;color:var(--err);font-size:.8rem;margin-top:5px;font-weight:600}
+.bad .err{display:block}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opts label{display:flex;align-items:flex-start;gap:11px;padding:12px 14px;border:1.5px solid var(--line);border-radius:8px;cursor:pointer;font-size:.92rem;background:#fff;line-height:1.45}
+.opts input{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:1px 0 0;border:2px solid #9fb1c7;border-radius:5px;background:#fff;cursor:pointer}
+.opts input:checked{background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;border-color:var(--blue)}
+.opts label:has(input:checked){border-color:var(--blue);background:#f0f7ff}
+.opts label:has(input:focus-visible){outline:3px solid #ffbf47;outline-offset:2px}
+.drop{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:12px;align-items:center;border:1.5px dashed var(--line);border-radius:10px;padding:10px 12px;background:#f8fbff;min-height:80px}
+.drop.has{border-style:solid;border-color:#a6caf9;background:#f0f7ff}
+.th{width:60px;height:60px;border-radius:6px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:.7rem;font-weight:800;color:var(--muted);overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover}
+.nm{font-size:.88rem;overflow-wrap:anywhere;line-height:1.35}
+.nm small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.btn{border:0;border-radius:8px;background:var(--blue);color:#fff;padding:0 22px;min-height:50px;font:800 .88rem Inter,sans-serif;cursor:pointer;box-shadow:0 11px 28px rgba(30,123,255,.2);transition:transform .2s,background .2s}
+.btn:not(:disabled):hover{background:#0766e9;transform:translateY(-2px)}
+.btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line);box-shadow:none}
+.btn:disabled{background:var(--dis);color:var(--disink);box-shadow:none;cursor:not-allowed;border:1.5px dashed var(--disline)}
+.btn:focus-visible{outline:3px solid #ffbf47;outline-offset:3px}
+.pick{position:relative;overflow:hidden;display:inline-flex;align-items:center;min-height:44px;padding:0 16px}
+.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.nav{display:flex;align-items:center;gap:10px;margin-top:24px;padding-top:18px;border-top:1px solid #e5ebf4;flex-wrap:wrap}
+.note{margin-right:auto;font-size:.8rem;color:var(--muted)}
+.prog{display:none;margin-top:14px;font-size:.86rem;color:var(--navy);font-weight:600}
+.prog.on{display:block}
+.bar{height:6px;background:#e3ecf7;border-radius:6px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.state{text-align:left}
+.state h2{margin-bottom:8px}
+.skel{height:14px;border-radius:6px;background:linear-gradient(90deg,#eef3f9,#e2eaf4,#eef3f9);background-size:200% 100%;animation:sk 1.2s infinite;margin:10px 0}
+@keyframes sk{to{background-position:-200% 0}}
+.hide{display:none!important}
+</style>
+<main class="wrap">
+  <section class="card state" id="loading"><div class="skel" style="width:40%"></div><div class="skel"></div><div class="skel" style="width:70%"></div></section>
+  <section class="card state hide" id="stop"><h2 id="stopTitle">Link Tidak Dapat Digunakan</h2><p class="lead" id="stopMsg"></p></section>
+
+  <section class="card hide" id="summary">
+    <h2>Ringkasan Tagihan</h2>
+    <p class="lead" id="sumLead"></p>
+    <dl class="sum" id="sum"></dl>
+    <div class="slip">
+      <small>Transfer ke rekening resmi IHSR</small>
+      <div class="bank" id="bankName">Bank BRI</div>
+      <div class="no" id="bankNo">747601012670534</div>
+      <div class="an" id="bankAn">a.n. Baskoro Bisma Yoga</div>
+      <button type="button" class="copy" id="copyNo">Salin Nomor</button>
+      <div class="note">Tulis <b id="slipId">CECS27-0000</b> di berita transfer agar mudah dicocokkan.</div>
+    </div>
+    <div class="info amber hide" id="pending">Bukti sebelumnya sudah kami terima dan sedang diperiksa panitia. Unggah lagi hanya jika ada transfer tambahan atau bukti yang perlu diganti.</div>
+  </section>
+
+  <form class="card hide" id="form" novalidate>
+    <h2 id="formTitle">Unggah Bukti DP</h2>
+    <p class="lead">Isi sesuai bukti transfer. Panitia mencocokkannya dengan mutasi rekening sebelum mengirim email verifikasi.</p>
+    <div class="grid">
+      <div class="f"><label for="nominal">Nominal transfer <span class="req">*</span></label><div class="money"><span>Rp</span><input type="text" id="nominal" inputmode="numeric" autocomplete="off" required></div><span class="hint" id="nominalHint"></span><span class="err">Isi nominal sesuai bukti transfer.</span></div>
+      <div class="f"><label for="tgl">Tanggal transfer <span class="req">*</span></label><input type="date" id="tgl" required><span class="err">Isi tanggal transfer yang valid.</span></div>
+      <div class="f"><label for="pemilik">Nama pemilik rekening pengirim <span class="req">*</span></label><input type="text" id="pemilik" maxlength="120" autocomplete="name" required><span class="err">Nama pemilik rekening wajib diisi.</span></div>
+      <div class="f"><label for="bank">Bank/kanal pengirim <span class="req">*</span></label><select id="bank" required><option value="">Pilih bank/kanal</option><option>BRI</option><option>BCA</option><option>Bank Mandiri</option><option>BNI</option><option>BSI</option><option>CIMB Niaga</option><option>BPD DIY</option><option>Bank Jago</option><option>SeaBank</option><option>GoPay</option><option>OVO</option><option>DANA</option><option>ShopeePay</option><option>Lainnya</option></select><span class="err">Pilih bank/kanal pengirim.</span></div>
+      <div class="f hide" id="bankLainBox"><label for="bankLain">Nama bank/kanal lain <span class="req">*</span></label><input type="text" id="bankLain" maxlength="60"><span class="err">Tulis nama bank/kanal.</span></div>
+      <div class="f"><label for="digit4">4 digit terakhir rekening pengirim</label><input type="text" id="digit4" inputmode="numeric" maxlength="4" placeholder="Opsional"><span class="err">Isi 4 angka atau kosongkan.</span></div>
+      <div class="f full" id="fileBox"><span class="lab">Bukti transfer <span class="req">*</span></span><div class="drop" id="drop"><div class="th" id="th">BUKTI</div><div class="nm" id="nm">Belum ada berkas<small>JPG, PNG, atau PDF. Foto otomatis diperkecil, PDF maks. 5 MB.</small></div><span class="btn ghost pick">Pilih<input type="file" id="file" accept="image/jpeg,image/png,application/pdf" aria-label="Bukti transfer"></span></div><span class="err" id="fileErr">Unggah bukti transfer.</span></div>
+      <div class="f full" id="okBox"><span class="lab">Pernyataan <span class="req">*</span></span><div class="opts">
+        <label><input type="checkbox" id="ok1"><span>Saya menyatakan pembayaran dilakukan ke rekening resmi yang tercantum pada <em>invoice</em> IHSR.</span></label>
+        <label><input type="checkbox" id="ok2"><span>Saya memahami bahwa kuitansi dan status terdaftar/lunas diterbitkan setelah verifikasi rekening oleh panitia.</span></label>
+      </div><span class="err">Centang kedua pernyataan.</span></div>
+    </div>
+    <div class="info red hide" id="fail" role="alert"></div>
+    <div class="prog" id="prog" aria-live="polite">Mengunggah bukti… jangan tutup halaman ini.<div class="bar"><i id="progBar"></i></div></div>
+    <div class="nav"><span class="note" id="note"></span><button type="submit" class="btn" id="send" disabled>Kirim Bukti</button></div>
+  </form>
+
+  <section class="card state hide" id="done">
+    <h2>Bukti Pembayaran Terkirim.</h2>
+    <p class="lead" id="doneMsg"></p>
+    <div class="info blue">Panitia akan mencocokkan transfer kamu dengan mutasi rekening, lalu mengirim email verifikasi ke alamat yang terdaftar.</div>
+  </section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const API=(document.querySelector('meta[name="ihsr-api"]')?.content||"").trim();
+const q=new URLSearchParams(location.search);
+const demo=q.get("demo")==="1"||!/^https:\/\/script\.google\.com\//.test(API);
+const id=(q.get("id")||"").trim(), key=(q.get("k")||"").trim();
+const tahap=q.get("t")==="pelunasan"?"pelunasan":"dp";
+const rp=n=>"Rp "+Math.round(Number(n)||0).toLocaleString("id-ID");
+let info=null,file=null,busy=false;
+const isDp=tahap==="dp";
+
+$("#title").innerHTML=isDp?'Konfirmasi Pembayaran DP.<br><span>CECS Level I 2027.</span>':'Konfirmasi Pelunasan.<br><span>CECS Level I 2027.</span>';
+document.title=isDp?"Konfirmasi DP CECS":"Konfirmasi Pelunasan CECS";
+$("#formTitle").textContent=isDp?"Unggah Bukti DP":"Unggah Bukti Pelunasan";
+const today=new Date();const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+$("#tgl").value=iso(today);$("#tgl").max=iso(today);
+
+function stop(title,msg){$("#loading").classList.add("hide");$("#stopTitle").textContent=title;$("#stopMsg").textContent=msg;$("#stop").classList.remove("hide")}
+function render(d){
+  info=d;
+  $("#loading").classList.add("hide");
+  $("#bill").hidden=false;
+  $("#bHarga").textContent=rp(d.harga);
+  $("#bLabel").textContent=isDp?"DP Minimum (50%)":"Sisa Tagihan";
+  $("#bAmount").textContent=rp(isDp?d.dpmin:d.sisa);
+  $("#bDiterima").textContent=rp(d.diterima);
+  const rows=[["No. Registrasi",d.id],["Nama",d.nama],["Kategori",d.kategori],["Paket","Paket "+d.paket],["No. Invoice",d.invoice||"-"]];
+  const dl=$("#sum");dl.textContent="";
+  rows.forEach(([a,b])=>{const dt=document.createElement("dt"),dd=document.createElement("dd");if(a==="No. Invoice"){dt.innerHTML="No. <em>Invoice</em>"}else dt.textContent=a;dd.textContent=b;dl.append(dt,dd)});
+  const dl8=String(d.deadline).replace(/[&<>"']/g,"");
+  $("#sumLead").innerHTML=isDp?"Bayar DP minimal 50% dari harga paket, lalu unggah buktinya di bawah. Pelunasan paling lambat "+dl8+" (H-2 <em>briefing</em>).":"Lunasi sisa tagihan paling lambat "+dl8+" (H-2 <em>briefing</em>), lalu unggah buktinya di bawah.";
+  if(d.bank){$("#bankName").textContent=d.bank.nama;$("#bankNo").textContent=d.bank.norek;$("#bankAn").textContent="a.n. "+d.bank.atasNama}
+  $("#slipId").textContent=d.id;
+  $("#summary").classList.remove("hide");
+  if(!d.open){stop("Unggah Bukti Ditutup","Unggah bukti pembayaran sedang ditutup. Hubungi admin IHSR.");return}
+  if(!d.allowed){const s=$("#stop");$("#stopTitle").textContent=isDp?"Konfirmasi DP Tidak Diperlukan":"Konfirmasi Pelunasan Belum Tersedia";$("#stopMsg").textContent=d.message;s.classList.remove("hide");return}
+  $("#pending").classList.toggle("hide",!d.pending);
+  const suggest=isDp?d.dpmin:d.sisa;
+  $("#nominal").value=suggest?Math.round(suggest).toLocaleString("id-ID"):"";
+  $("#nominalHint").textContent=isDp?"DP minimum "+rp(d.dpmin)+". Boleh lebih, hingga "+rp(d.sisa)+".":"Sisa tagihan "+rp(d.sisa)+".";
+  $("#form").classList.remove("hide");
+  refresh();
+}
+
+/* ---- validation ---- */
+const nominalVal=()=>parseInt($("#nominal").value.replace(/\D/g,""),10)||0;
+const bankVal=()=>$("#bank").value==="Lainnya"?$("#bankLain").value.trim():$("#bank").value;
+const checks={
+  nominal:()=>nominalVal()>=1000,
+  tgl:()=>{const v=$("#tgl").value;if(!v)return false;const d=new Date(v+"T00:00");return !isNaN(d)&&d<=today&&d.getFullYear()>=2026},
+  pemilik:()=>!!$("#pemilik").value.trim(),
+  bank:()=>!!$("#bank").value,
+  bankLain:()=>$("#bank").value!=="Lainnya"||!!$("#bankLain").value.trim(),
+  digit4:()=>!$("#digit4").value||/^\d{4}$/.test($("#digit4").value),
+  fileBox:()=>!!file,
+  okBox:()=>$("#ok1").checked&&$("#ok2").checked
+};
+const boxOf=k=>k==="fileBox"||k==="okBox"?$("#"+k):(k==="bankLain"?$("#bankLainBox"):$("#"+k).closest(".f"));
+const missing=()=>Object.keys(checks).filter(k=>!checks[k]());
+function refresh(){
+  const m=missing().length;
+  $("#send").disabled=busy||m>0;
+  $("#note").textContent=busy?"":m?("Lengkapi "+m+" isian wajib lagi"):"Siap dikirim";
+}
+function mark(k){boxOf(k).classList.toggle("bad",!checks[k]())}
+
+$("#nominal").addEventListener("input",e=>{const n=nominalVal();e.target.value=n?n.toLocaleString("id-ID"):"";refresh()});
+$("#bank").addEventListener("change",()=>{$("#bankLainBox").classList.toggle("hide",$("#bank").value!=="Lainnya");mark("bank");refresh()});
+$("#digit4").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,4);refresh()});
+["tgl","pemilik","bankLain","digit4","nominal"].forEach(k=>$("#"+k).addEventListener("blur",()=>{if($("#"+k).value)mark(k)}));
+$("#form").addEventListener("input",e=>{const f=e.target.closest(".f");if(f&&f.classList.contains("bad")){const k=Object.keys(checks).find(x=>boxOf(x)===f);if(k)mark(k)}refresh()});
+$("#form").addEventListener("change",refresh);
+
+function shrink(f,max){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{try{const s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.85))}catch(e){rej(e)}finally{URL.revokeObjectURL(u)}};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("x"))};im.src=u})}
+function readURL(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(f)})}
+async function setFile(f){
+  const fail=m=>{$("#fileErr").textContent=m;$("#fileBox").classList.add("bad");file=null;refresh()};
+  const isImg=/^image\/(jpeg|png)$/.test(f.type),isPdf=f.type==="application/pdf";
+  if(!isImg&&!isPdf)return fail("Format harus JPG, PNG, atau PDF.");
+  if(isPdf&&f.size>5*1024*1024)return fail("PDF lebih dari 5 MB.");
+  if(isImg&&f.size>15*1024*1024)return fail("Foto lebih dari 15 MB.");
+  try{
+    const data=isImg?await shrink(f,1800):await readURL(f);
+    file={name:f.name,mime:isImg?"image/jpeg":"application/pdf",data:data.split(",")[1]};
+    $("#fileErr").textContent="Unggah bukti transfer.";$("#fileBox").classList.remove("bad");
+    const th=$("#th");th.textContent="";if(isImg){const im=document.createElement("img");im.src=data;im.alt="";th.appendChild(im)}else th.textContent="PDF";
+    const nm=$("#nm");nm.textContent=f.name;const sm=document.createElement("small");sm.textContent=Math.round(file.data.length*3/4/1024)+" KB siap dikirim · klik Pilih untuk mengganti";nm.appendChild(sm);
+    $("#drop").classList.add("has");refresh();
+  }catch(e){fail("Berkas gagal dibaca. Coba berkas lain.")}
+}
+$("#file").addEventListener("change",e=>{if(e.target.files[0])setFile(e.target.files[0]);e.target.value=""});
+$("#drop").addEventListener("dragover",e=>e.preventDefault());
+$("#drop").addEventListener("drop",e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)setFile(f)});
+$("#copyNo").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("#bankNo").textContent);$("#copyNo").textContent="Tersalin"}catch(e){$("#copyNo").textContent="Salin manual"}setTimeout(()=>$("#copyNo").textContent="Salin Nomor",2000)});
+
+$("#form").addEventListener("submit",e=>{
+  e.preventDefault();
+  const m=missing();if(m.length){m.forEach(mark);boxOf(m[0]).scrollIntoView({behavior:"smooth",block:"center"});return}
+  if(busy)return;busy=true;refresh();
+  const fail=$("#fail");fail.classList.add("hide");
+  $("#prog").classList.add("on");let t=30;$("#progBar").style.width=t+"%";const tick=setInterval(()=>{t=Math.min(92,t+5);$("#progBar").style.width=t+"%"},600);
+  const body={action:"payment",id:info.id,k:key,tahap,fields:{nominal:String(nominalVal()),tgl:$("#tgl").value,pemilik:$("#pemilik").value.trim(),bank:bankVal(),digit4:$("#digit4").value,ok1:"Ya",ok2:"Ya"},file};
+  const finish=res=>{clearInterval(tick);busy=false;$("#prog").classList.remove("on");
+    if(res&&res.ok){$("#form").classList.add("hide");$("#pending").classList.add("hide");$("#doneMsg").textContent=(isDp?"Bukti DP":"Bukti pelunasan")+" sebesar "+rp(nominalVal())+" untuk "+info.id+" sudah kami terima.";$("#done").classList.remove("hide");$("#done").scrollIntoView({behavior:"smooth"})}
+    else{fail.textContent=(res&&res.error)||"Bukti gagal dikirim. Coba lagi.";fail.classList.remove("hide");refresh()}};
+  if(demo){setTimeout(()=>finish({ok:true}),1200);return}
+  fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body),redirect:"follow"})
+    .then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(finish)
+    .catch(err=>finish({ok:false,error:"Koneksi terputus atau server sibuk. Isian masih tersimpan di halaman ini, silakan kirim lagi. ("+err.message+")"}));
+});
+
+if(demo){
+  $("#demo").hidden=false;
+  setTimeout(()=>render({ok:true,id:"CECS27-0007",nama:"Rina Kartika",kategori:"Invitasi — Mahasiswa",paket:"Lengkap",invoice:"INV/IHSR/CECS27/0007",harga:4000000,dpmin:2000000,diterima:isDp?0:2000000,sisa:isDp?4000000:2000000,tahap,allowed:true,pending:false,bank:{nama:"Bank BRI",norek:"747601012670534",atasNama:"Baskoro Bisma Yoga"},deadline:"16 Februari 2027",open:true}),400);
+}else if(!id||!key){
+  stop("Link Tidak Lengkap","Buka halaman ini melalui tombol unggah di email dari IHSR.");
+}else{
+  const u=API+"?action=info&id="+encodeURIComponent(id)+"&k="+encodeURIComponent(key)+"&t="+tahap;
+  fetch(u,{redirect:"follow"}).then(r=>r.json()).then(d=>{if(d&&d.ok)render(d);else stop("Link Tidak Dapat Digunakan",(d&&d.error)||"Data tidak ditemukan.")})
+    .catch(()=>stop("Gagal Memuat","Koneksi terputus. Muat ulang halaman ini beberapa saat lagi."));
+}
+}
+</script>
+</body>
+</html>
