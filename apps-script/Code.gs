@@ -16,6 +16,7 @@ const CONFIG = {
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // folder dokumen peserta
   SHEET_ID: 1331300996,        // tab data lengkap (gid dari link Sheet2); dicari lewat ID agar aman jika di-rename
   SHEET_NAME: 'REGISTRASI_WEB', // nama tab tsb. setelah setup()
+  MASTER_SHEET_ID: 121352198,   // MASTER_ADMIN (gid=121352198); dicari lewat ID agar aman jika di-rename
   MASTER_SHEET: 'MASTER_ADMIN', // ringkasan admin: ID, nama, kategori, paket → rumus tarif/DP berjalan otomatis
   MASTER_FIRST_ROW: 2,
   MASTER_LAST_ROW: 151,         // baris terakhir yang sudah berisi rumus (catatan ada di bawahnya)
@@ -126,7 +127,7 @@ function setup() {
   const sheet = getSheet_();
   DriveApp.getFolderById(CONFIG.FOLDER_ID).getName(); // memicu izin Drive
   if (CONFIG.SEND_CONFIRMATION) MailApp.getRemainingDailyQuota(); // memicu izin email
-  const master = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.MASTER_SHEET);
+  const master = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheets().find(x => x.getSheetId() === CONFIG.MASTER_SHEET_ID);
   Logger.log('Siap. Tab "%s" (%s kolom) dan %s %s.', sheet.getName(), COLUMNS.length, CONFIG.MASTER_SHEET, master ? 'ditemukan' : 'TIDAK ditemukan');
 }
 
@@ -158,7 +159,7 @@ function getSheet_() {
 // Kolom E dst. adalah rumus/isian admin dan tidak disentuh.
 function writeMaster_(id, d) {
   const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-  const sh = ss.getSheetByName(CONFIG.MASTER_SHEET);
+  const sh = ss.getSheets().find(x => x.getSheetId() === CONFIG.MASTER_SHEET_ID) || ss.getSheetByName(CONFIG.MASTER_SHEET);
   if (!sh) return 'Tab ' + CONFIG.MASTER_SHEET + ' tidak ditemukan';
   const first = CONFIG.MASTER_FIRST_ROW, n = CONFIG.MASTER_LAST_ROW - first + 1;
   const ab = sh.getRange(first, 1, n, 2).getValues();
@@ -166,7 +167,11 @@ function writeMaster_(id, d) {
   const i = ab.findIndex(r => !String(r[0]).trim() && !String(r[1]).trim());
   if (i < 0) return 'MASTER_ADMIN penuh (baris ' + first + '–' + CONFIG.MASTER_LAST_ROW + ')';
   const r = first + i;
+  // Nilai C dan D sama persis dengan dropdown MASTER_ADMIN dan kunci TARIF_INTERNAL.
   sh.getRange(r, 1, 1, 4).setValues([[id, d.nama, d.kategori, d.paket]]);
+  // Status awal untuk dropdown admin: K = Status kategori, M = Verifikasi mutasi bank.
+  if (!String(sh.getRange(r, 11).getValue()).trim()) sh.getRange(r, 11).setValue('Menunggu');
+  if (!String(sh.getRange(r, 13).getValue()).trim()) sh.getRange(r, 13).setValue('Belum diperiksa');
   const note = 'Web' + (d.inv_jenis ? ' • Invitasi ' + d.inv_jenis : (d.kategori === 'Peserta Umum' ? ' • Umum' : ''));
   if (!String(sh.getRange(r, 16).getValue()).trim()) sh.getRange(r, 16).setValue(note);
   return '';
