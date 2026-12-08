@@ -6,14 +6,19 @@
  *  - doGet() menampilkan formulir (Index.html) langsung dari Apps Script.
  *  - doPost() menerima kiriman dari formulir yang di-hosting di Vercel.
  *  - submitRegistration() memvalidasi isian, menyimpan dokumen ke subfolder
- *    per peserta di folder Drive, lalu menambah satu baris di tab REGISTRASI_WEB.
+ *    per peserta di folder Drive, menambah satu baris data lengkap di tab
+ *    REGISTRASI_WEB (Sheet2), lalu mengisi ID/nama/kategori/paket di MASTER_ADMIN.
  *  - Jalankan setup() sekali dari editor untuk membuat tab dan memberi izin.
  */
 
 const CONFIG = {
   SPREADSHEET_ID: '1VzZRQ_W5zF2qE6ckMYFIgYfSF5TCdjWoe9z4SIp2MGA', // IHSR | CECS Level I 2027 — Registrasi & Keuangan
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // folder dokumen peserta
-  SHEET_NAME: 'REGISTRASI_WEB',
+  SHEET_ID: 1331300996,        // tab data lengkap (gid dari link Sheet2); dicari lewat ID agar aman jika di-rename
+  SHEET_NAME: 'REGISTRASI_WEB', // nama tab tsb. setelah setup()
+  MASTER_SHEET: 'MASTER_ADMIN', // ringkasan admin: ID, nama, kategori, paket → rumus tarif/DP berjalan otomatis
+  MASTER_FIRST_ROW: 2,
+  MASTER_LAST_ROW: 151,         // baris terakhir yang sudah berisi rumus (catatan ada di bawahnya)
   ID_PREFIX: 'CECS27-',
   OPEN: true,                 // ubah ke false untuk menutup pendaftaran
   SEND_CONFIRMATION: true,    // email konfirmasi ke peserta
@@ -121,15 +126,20 @@ function setup() {
   const sheet = getSheet_();
   DriveApp.getFolderById(CONFIG.FOLDER_ID).getName(); // memicu izin Drive
   if (CONFIG.SEND_CONFIRMATION) MailApp.getRemainingDailyQuota(); // memicu izin email
-  Logger.log('Siap. Tab "%s" tersedia dengan %s kolom.', sheet.getName(), COLUMNS.length);
+  const master = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID).getSheetByName(CONFIG.MASTER_SHEET);
+  Logger.log('Siap. Tab "%s" (%s kolom) dan %s %s.', sheet.getName(), COLUMNS.length, CONFIG.MASTER_SHEET, master ? 'ditemukan' : 'TIDAK ditemukan');
 }
 
 function getSheet_() {
   const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
-  let sheet = ss.getSheetByName(CONFIG.SHEET_NAME);
-  if (!sheet) {
-    sheet = ss.insertSheet(CONFIG.SHEET_NAME);
+  let sheet = ss.getSheets().find(sh => sh.getSheetId() === CONFIG.SHEET_ID) || ss.getSheetByName(CONFIG.SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(CONFIG.SHEET_NAME);
+  if (sheet.getName() !== CONFIG.SHEET_NAME && !ss.getSheetByName(CONFIG.SHEET_NAME)) sheet.setName(CONFIG.SHEET_NAME);
+  if (sheet.getLastRow() <= 1) {
+    // Tab baru atau belum berisi data: pasang judul kolom versi terbaru.
     const headers = COLUMNS.map(c => c[1]);
+    if (sheet.getMaxColumns() < headers.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
+    sheet.getRange(1, 1, 1, sheet.getMaxColumns()).clearContent();
     sheet.getRange(1, 1, 1, headers.length).setValues([headers])
       .setFontWeight('bold').setBackground('#0B2E6B').setFontColor('#ffffff').setWrap(true).setVerticalAlignment('middle');
     sheet.setFrozenRows(1);
@@ -140,15 +150,26 @@ function getSheet_() {
       .requireValueInList(['Menunggu verifikasi', 'Perlu perbaikan berkas', 'Terverifikasi', 'Invoice terkirim', 'DP diterima', 'Lunas', 'Dibatalkan'], true)
       .setAllowInvalid(false).build();
     sheet.getRange(2, 3, sheet.getMaxRows() - 1, 1).setDataValidation(status);
-  } else if (sheet.getLastRow() <= 1) {
-    // Tab sudah ada tapi belum berisi data: samakan judul kolom dengan versi kode terbaru.
-    const headers = COLUMNS.map(c => c[1]);
-    if (sheet.getMaxColumns() < headers.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
-    sheet.getRange(1, 1, 1, sheet.getMaxColumns()).clearContent();
-    sheet.getRange(1, 1, 1, headers.length).setValues([headers])
-      .setFontWeight('bold').setBackground('#0B2E6B').setFontColor('#ffffff').setWrap(true).setVerticalAlignment('middle');
   }
   return sheet;
+}
+
+// Isi satu baris ringkasan di MASTER_ADMIN (kolom A–D, plus catatan di P).
+// Kolom E dst. adalah rumus/isian admin dan tidak disentuh.
+function writeMaster_(id, d) {
+  const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  const sh = ss.getSheetByName(CONFIG.MASTER_SHEET);
+  if (!sh) return 'Tab ' + CONFIG.MASTER_SHEET + ' tidak ditemukan';
+  const first = CONFIG.MASTER_FIRST_ROW, n = CONFIG.MASTER_LAST_ROW - first + 1;
+  const ab = sh.getRange(first, 1, n, 2).getValues();
+  if (ab.some(r => String(r[0]) === id)) return '';
+  const i = ab.findIndex(r => !String(r[0]).trim() && !String(r[1]).trim());
+  if (i < 0) return 'MASTER_ADMIN penuh (baris ' + first + '–' + CONFIG.MASTER_LAST_ROW + ')';
+  const r = first + i;
+  sh.getRange(r, 1, 1, 4).setValues([[id, d.nama, d.kategori, d.paket]]);
+  const note = 'Web' + (d.inv_jenis ? ' • Invitasi ' + d.inv_jenis : (d.kategori === 'Peserta Umum' ? ' • Umum' : ''));
+  if (!String(sh.getRange(r, 16).getValue()).trim()) sh.getRange(r, 16).setValue(note);
+  return '';
 }
 
 /* ---------- Submit ---------- */
@@ -216,6 +237,8 @@ function submitRegistration(payload) {
         return asText_(d[key]);
       });
       sheet.appendRow(row);
+      const masterIssue = writeMaster_(id, d);
+      if (masterIssue) sheet.getRange(sheet.getLastRow(), COLUMNS.findIndex(c => c[0] === '_catatan') + 1).setValue('⚠ ' + masterIssue);
       SpreadsheetApp.flush();
     } catch (err) {
       if (folder) { try { folder.setTrashed(true); } catch (e) {} }
@@ -326,7 +349,7 @@ function notify_(id, d) {
     }
     if (CONFIG.ADMIN_EMAIL) {
       MailApp.sendEmail(CONFIG.ADMIN_EMAIL, '[CECS27] Registrasi baru ' + id + ' — ' + d.nama,
-        d.nama + '\n' + d.kategori + ' | Paket ' + d.paket + '\nWA: ' + d.wa + '\n\nBuka tab ' + CONFIG.SHEET_NAME + ' untuk verifikasi.');
+        d.nama + '\n' + d.kategori + ' | Paket ' + d.paket + '\nWA: ' + d.wa + '\n\nBuka tab ' + CONFIG.MASTER_SHEET + ' / ' + CONFIG.SHEET_NAME + ' untuk verifikasi.');
     }
   } catch (e) {
     console.warn('Email gagal: ' + e); // registrasi tetap tersimpan

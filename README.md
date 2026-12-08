@@ -13,7 +13,9 @@ vercel.json           → header keamanan dasar
 
 1. Peserta mengisi form di Vercel.
 2. Form mengirim `POST` (JSON, `text/plain`) ke URL Web App Apps Script.
-3. `Code.gs` memvalidasi isian, membuat subfolder `CECS27-0001 — Nama` di folder Drive dokumen peserta, menyimpan berkas, lalu menambah satu baris di tab **REGISTRASI_WEB** pada spreadsheet *IHSR | CECS Level I 2027 — Registrasi & Keuangan*.
+3. `Code.gs` memvalidasi isian, membuat subfolder `CECS27-0001 — Nama` di folder Drive dokumen peserta, lalu:
+   - menambah satu baris data lengkap di tab **REGISTRASI_WEB** (sebelumnya *Sheet2*, gid `1331300996`), dan
+   - mengisi baris kosong pertama di **MASTER_ADMIN** kolom A–D (ID, nama, kategori, paket) + catatan sumber di kolom P. Rumus harga, DP, sisa tagihan, dan status di MASTER_ADMIN langsung menghitung; kolom verifikasi tetap diisi admin.
 4. Peserta menerima nomor registrasi di layar dan lewat email.
 
 ## Pemasangan backend
@@ -45,5 +47,7 @@ Setiap kali `Code.gs` diubah: **Terapkan → Kelola deployment → Edit → Vers
 | `BLOCK_DUPLICATE_EMAIL` | tolak email yang sudah terdaftar |
 
 Kategori di form: Mahasiswa Aktif FIKK UNY, Alumni FIKK UNY, Invitasi (Mahasiswa/Umum), dan Umum. Di sheet, Invitasi–Mahasiswa dicatat sebagai `Mahasiswa Invitasi (Kampus Lain)`, sedangkan Invitasi–Umum dan Umum sebagai `Peserta Umum`, mengikuti TARIF_INTERNAL. Kolom `JENIS INVITASI` membedakannya (kosong = Umum tanpa undangan). Peserta invitasi wajib mengunggah dokumen undangan.
+
+Rumus MASTER_ADMIN dan DASHBOARD memakai pemisah `;` karena locale spreadsheet `id_ID`.
 
 Tarif tidak ditampilkan di form; tarif tetap dikelola di tab `TARIF_INTERNAL`. Kolom `KUNCI TARIF (Kategori|Paket)` di REGISTRASI_WEB memakai format yang sama dengan kunci di tab tersebut.
