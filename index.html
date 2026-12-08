@@ -4,23 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registrasi CECS Level I 2027</title>
-<meta name="claude:search" content="Formulir registrasi peserta bertahap untuk penataran pelatih atletik World Athletics CECS Level I Yogyakarta 2027. Peserta mengisi data diri, kategori kepesertaan dan paket, latar belakang atletik, mengunggah dokumen, lalu menyetujui ketentuan dan mengirim. Tampilan pita navy dengan garis lintasan dan kartu form putih, mengikuti identitas IN HOUSE SPORTS RESEARCH. Mirip Google Form multi-section.">
+<meta name="claude:search" content="Formulir registrasi peserta bertahap untuk penataran pelatih atletik World Athletics CECS Level I Yogyakarta 2027. Peserta mengisi data diri, memilih kategori (mahasiswa aktif, alumni, atau invitasi mahasiswa/umum) dan paket, latar belakang atletik, mengunggah dokumen, lalu menyetujui pernyataan dan mengirim. Tampilan pita navy dengan garis lintasan dan kartu form putih, mengikuti identitas IN HOUSE SPORTS RESEARCH. Mirip Google Form multi-section.">
 <!-- Isi dengan URL Web App Apps Script (…/exec). Kosong = mode pratinjau. -->
 <meta name="ihsr-api" content="">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500;1,700&display=swap" rel="stylesheet">
 <style>
 /* VOICE formal-sporty: a federation registration desk, calm and exact
    IDEA the IHSR site's own navy hero with track lines, continuing into a registration card
    PICTURE the form itself; a five-lane step tracker on the navy band
    COLOUR navy #0B2E6B / deep #061a38 band, white card on #eff4fa, blue #1E7BFF action, amber focus
-   TYPE Inter 850 display tight + Inter text (IHSR site system)
+   TYPE Inter 850 display tight + Inter text (IHSR site system); foreign terms in italic
    LAYOUT navy band: brand, title, facts, steps; card column 760px; phone stacks the same */
-:root{color-scheme:light;--navy:#0B2E6B;--deep:#061a38;--blue:#1E7BFF;--ink:#0a1528;--muted:#5c6c82;--line:#d3deeb;--soft:#eff4fa;--err:#c3261b;--ok:#0b7a4b}
+:root{color-scheme:light;--navy:#0B2E6B;--deep:#061a38;--blue:#1E7BFF;--ink:#0a1528;--muted:#5c6c82;--line:#d3deeb;--soft:#eff4fa;--err:#c3261b;--dis:#f2f5f9;--disink:#97a5b6;--disline:#e1e7ef}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--soft);color:var(--ink);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
+em{font-style:italic}
 .wrap{width:min(calc(100% - 32px),760px);margin-inline:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -31,7 +32,7 @@ h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
 .top{background:linear-gradient(120deg,#021025 0%,var(--deep) 45%,var(--navy) 100%);color:#fff;position:relative;overflow:hidden;padding:22px 0 30px}
 .top::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background:repeating-linear-gradient(115deg,transparent 0,transparent 140px,rgba(114,178,255,.13) 141px,transparent 143px)}
 .top>.wrap{position:relative}
-.brand{display:inline-flex;align-items:center;gap:11px;color:#fff;text-decoration:none}
+.brand{display:inline-flex;align-items:center;gap:11px;color:#fff}
 .mark{width:38px;height:39px;border:2px solid currentColor;border-radius:3px;display:grid;place-items:center;font-weight:900;font-size:1.15rem;letter-spacing:-.11em;padding-right:3px}
 .bc{display:flex;flex-direction:column;line-height:1.1;gap:3px}
 .bc strong{font-weight:900;letter-spacing:-.045em;font-size:1.05rem}
@@ -45,7 +46,7 @@ h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
 .facts dt{color:#a9c7ea;font-size:.68rem;font-weight:700}
 .facts dd{margin:3px 0 0;font-size:.86rem;font-weight:750}
 @media(max-width:600px){.facts{grid-template-columns:1fr 1fr;gap:12px 0}.facts div:nth-child(2){border-right:0}.facts div:nth-child(3){padding-left:0}}
-.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:22px;counter-reset:none}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:22px}
 .st{appearance:none;border:0;background:rgba(255,255,255,.06);color:#9fb6d6;border-radius:8px;padding:10px 12px 11px;text-align:left;font:600 .8rem/1.25 Inter,sans-serif;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(255,255,255,.12);min-height:58px;display:flex;flex-direction:column;justify-content:center;gap:3px;transition:background .2s,color .2s}
 .st b{display:flex;align-items:center;gap:6px;font-size:.72rem;font-weight:800;color:#6f8fb8}
 .st b i{display:none;width:16px;height:16px;border-radius:50%;background:#5ca9ff;color:#061a38;font-style:normal;font-size:.62rem;line-height:16px;text-align:center}
@@ -57,9 +58,8 @@ h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
 .st:not(:disabled):not(.is-on):hover{background:rgba(255,255,255,.16)}
 .st:disabled{cursor:default}
 .st:focus-visible{outline:3px solid #ffbf47;outline-offset:2px}
-@media(max-width:600px){.steps{gap:5px}.st{min-height:46px;padding:0;align-items:center;text-align:center}.st span{display:none}.st b{font-size:.95rem;justify-content:center}.st b i{display:none!important}.stepname{display:block}}
 .stepname{display:none;margin:10px 0 0;font-size:.85rem;color:#c9dbf3}
-@media(max-width:600px){.stepname{display:block}}
+@media(max-width:600px){.steps{gap:5px}.st{min-height:46px;padding:0;align-items:center;text-align:center}.st span{display:none}.st b{font-size:.95rem;justify-content:center}.st b i{display:none!important}.stepname{display:block}}
 .demo{background:#fff4d6;color:#5a4200;font-size:.84rem;padding:10px 0;border-bottom:1px solid #f0dca0}
 </style>
 <div class="demo" id="demo" hidden><div class="wrap">Mode pratinjau: isian belum terhubung ke spreadsheet. Data tidak dikirim.</div></div>
@@ -67,12 +67,12 @@ h1,h2,h3{margin:0;line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
   <div class="wrap">
     <span class="brand" aria-label="IN HOUSE SPORTS RESEARCH"><span class="mark" aria-hidden="true">IH</span><span class="bc"><strong>IN HOUSE</strong><small>SPORTS RESEARCH</small></span></span>
     <p class="eyebrow">Registrasi peserta • World Athletics CECS Level I</p>
-    <h1>Registrasi penataran.<br><span>Yogyakarta 2027.</span></h1>
+    <h1>Registrasi Penataran.<br><span>Yogyakarta 2027.</span></h1>
     <dl class="facts">
       <div><dt>Tanggal</dt><dd>20–23 Maret 2027</dd></div>
       <div><dt>Lokasi</dt><dd>Yogyakarta</dd></div>
-      <div><dt>Briefing daring</dt><dd>15–18 Feb 2027</dd></div>
-      <div><dt>Kuota</dt><dd>50 peserta gabungan</dd></div>
+      <div><dt><em>Briefing</em> Daring</dt><dd>15–18 Feb 2027</dd></div>
+      <div><dt>Kuota</dt><dd>50 Peserta Gabungan</dd></div>
     </dl>
     <nav class="steps" id="steps" aria-label="Langkah registrasi"></nav>
     <p class="stepname" id="stepname"></p>
@@ -96,24 +96,35 @@ main{padding:26px 0 60px}
 input[type=text],input[type=email],input[type=tel],input[type=date],input[type=number],select,textarea{width:100%;font:16px/1.4 Inter,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:11px 12px;min-height:48px}
 textarea{min-height:90px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(30,123,255,.15)}
-.bad input,.bad select,.bad textarea,.bad .drop,.bad .opts label{border-color:var(--err)}
+.bad input,.bad select,.bad textarea,.bad .drop,.bad .opts label:not(.is-off){border-color:var(--err)}
 .err{display:none;color:var(--err);font-size:.8rem;margin-top:5px;font-weight:600}
 .bad .err{display:block}
+.sub{font-size:1rem;font-weight:800;color:var(--navy);margin:6px 0 -4px;letter-spacing:-.01em}
+.hide{display:none!important}
+/* Options: radio + checkbox */
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .opts.col{flex-direction:column}
-.opts label{display:flex;align-items:center;gap:10px;min-height:46px;padding:10px 14px;border:1.5px solid var(--line);border-radius:8px;cursor:pointer;font-weight:500;font-size:.93rem;background:#fff;line-height:1.35}
-.opts input{accent-color:var(--blue);width:18px;height:18px;margin:0;flex:none}
+.opts.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.opts label{position:relative;display:flex;align-items:flex-start;gap:11px;min-height:48px;padding:12px 14px;border:1.5px solid var(--line);border-radius:8px;cursor:pointer;font-weight:500;font-size:.93rem;background:#fff;line-height:1.4;transition:border-color .15s,background .15s}
+.opts label:hover{border-color:#a9c4e6}
+.opts input[type=radio],.opts input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:2px solid #9fb1c7;background:#fff;cursor:inherit;transition:border-color .15s,background-color .15s;margin-top:1px}
+.opts input[type=radio]{border-radius:50%}
+.opts input[type=checkbox]{border-radius:5px}
+.opts input[type=radio]:checked{border-color:var(--blue);background:radial-gradient(circle,var(--blue) 0 4.5px,#fff 5.5px)}
+.opts input[type=checkbox]:checked{background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;border-color:var(--blue)}
 .opts label:has(input:checked){border-color:var(--blue);background:#f0f7ff}
-.opts label:has(input:disabled){opacity:.5;cursor:not-allowed}
 .opts label:has(input:focus-visible){outline:3px solid #ffbf47;outline-offset:2px}
-.opts small{display:block;color:var(--muted);font-size:.78rem}
-.cat label{align-items:flex-start;padding:14px}
-.cat label input{margin-top:3px}
-.cat b{display:block;font-size:.95rem}
-.box{background:var(--soft);border-radius:10px;padding:16px 18px;font-size:.88rem;color:#304a68;line-height:1.55}
-.box strong{color:var(--navy)}
-.hide{display:none!important}
-.sub{font-size:1rem;font-weight:800;color:var(--navy);margin:6px 0 -4px;letter-spacing:-.01em}
+.opts label>span{flex:1}
+.opts b{display:block;font-size:.95rem;font-weight:700;color:#10223a}
+.opts small{display:block;color:var(--muted);font-size:.79rem;margin-top:2px;line-height:1.45}
+/* Disabled state component */
+.opts label.is-off{background:var(--dis);border-color:var(--disline);border-style:dashed;cursor:not-allowed;color:var(--disink)}
+.opts label.is-off:hover{border-color:var(--disline)}
+.opts label.is-off input{background:var(--disline);border-color:#c9d3df}
+.opts label.is-off b,.opts label.is-off small{color:var(--disink)}
+.tag{display:inline-block;margin-top:8px;font-size:.72rem;font-weight:700;color:#6a7a8e;background:#e4eaf2;border-radius:6px;padding:3px 8px;line-height:1.35}
+@media(max-width:480px){.opts.row2{gap:6px}.opts.row2 label{flex-direction:column;gap:8px;padding:12px}.opts.row2 b{font-size:.9rem}.opts.row2 small{font-size:.76rem}}
+.box{background:var(--soft);border-radius:10px;padding:14px 16px;font-size:.88rem;color:#304a68;line-height:1.55}
 .drop{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:12px;align-items:center;border:1.5px dashed var(--line);border-radius:10px;padding:10px 12px;background:#f8fbff;min-height:80px}
 .drop.has{border-style:solid;border-color:#a6caf9;background:#f0f7ff}
 .th{width:60px;height:60px;border-radius:6px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;font-size:.7rem;font-weight:800;color:var(--muted);overflow:hidden}
@@ -129,18 +140,18 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
 
 <!-- 1. DATA DIRI -->
 <section class="sec" data-s="0">
-  <h2>Data diri dan kontak</h2>
+  <h2>Data Diri dan Kontak</h2>
   <p class="lead">Nama ditulis sesuai identitas resmi. Nama ini dipakai untuk administrasi dan sertifikat.</p>
   <div class="grid">
     <div class="f full"><label for="nama">Nama lengkap sesuai identitas <span class="req">*</span></label><input type="text" id="nama" name="nama" autocomplete="name" required maxlength="120"><span class="err">Nama lengkap wajib diisi.</span></div>
-    <div class="f"><label for="email">Alamat email <span class="req">*</span></label><input type="email" id="email" name="email" autocomplete="email" required maxlength="120"><span class="hint">Konfirmasi registrasi dikirim ke email ini</span><span class="err">Masukkan email yang valid.</span></div>
+    <div class="f"><label for="email">Alamat <em>email</em> <span class="req">*</span></label><input type="email" id="email" name="email" autocomplete="email" required maxlength="120"><span class="hint">Konfirmasi registrasi dikirim ke <em>email</em> ini</span><span class="err">Masukkan alamat <em>email</em> yang valid.</span></div>
     <div class="f"><label for="wa">Nomor WhatsApp aktif <span class="req">*</span></label><input type="tel" id="wa" name="wa" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx" required maxlength="20" data-rule="wa"><span class="err">Gunakan nomor yang diawali 08 atau +62.</span></div>
-    <div class="f full"><span class="lab">Apakah sudah memiliki akun World Athletics? <span class="req">*</span></span><div class="opts"><label><input type="radio" name="wa_akun" value="Sudah" required> Sudah</label><label><input type="radio" name="wa_akun" value="Belum"> Belum</label></div><span class="err">Pilih salah satu.</span></div>
-    <div class="f full" data-when="wa_akun=Sudah"><label for="wa_email">Alamat email akun World Athletics <span class="req">*</span></label><input type="email" id="wa_email" name="wa_email" required maxlength="120"><span class="hint">Email yang dipakai login di platform pembelajaran World Athletics</span><span class="err">Masukkan email akun World Athletics.</span></div>
-    <div class="f full" data-when="wa_akun=Belum"><div class="box">Akun World Athletics diperlukan untuk modul daring. Panitia akan mengirim panduan pembuatan akun ke WhatsApp dan email kamu setelah registrasi diverifikasi.</div></div>
+    <div class="f full"><span class="lab">Apakah sudah memiliki akun World Athletics? <span class="req">*</span></span><div class="opts"><label><input type="radio" name="wa_akun" value="Sudah" required><span>Sudah</span></label><label><input type="radio" name="wa_akun" value="Belum"><span>Belum</span></label></div><span class="err">Pilih salah satu.</span></div>
+    <div class="f full" data-when="wa_akun=Sudah"><label for="wa_email">Alamat <em>email</em> akun World Athletics <span class="req">*</span></label><input type="email" id="wa_email" name="wa_email" required maxlength="120"><span class="hint"><em>Email</em> yang dipakai masuk ke platform pembelajaran World Athletics</span><span class="err">Masukkan <em>email</em> akun World Athletics.</span></div>
+    <div class="f full" data-when="wa_akun=Belum"><div class="box">Akun World Athletics diperlukan untuk modul daring. Panitia akan mengirim panduan pembuatan akun ke WhatsApp dan <em>email</em> kamu setelah registrasi diverifikasi.</div></div>
     <div class="f"><label for="tempat_lahir">Tempat lahir <span class="req">*</span></label><input type="text" id="tempat_lahir" name="tempat_lahir" required maxlength="80"><span class="err">Tempat lahir wajib diisi.</span></div>
     <div class="f"><label for="tgl_lahir">Tanggal lahir <span class="req">*</span></label><input type="date" id="tgl_lahir" name="tgl_lahir" required data-rule="past"><span class="err">Isi tanggal lahir yang valid.</span></div>
-    <div class="f full"><span class="lab">Jenis kelamin <span class="req">*</span></span><div class="opts"><label><input type="radio" name="jk" value="Laki-laki" required> Laki-laki</label><label><input type="radio" name="jk" value="Perempuan"> Perempuan</label></div><span class="err">Pilih salah satu.</span></div>
+    <div class="f full"><span class="lab">Jenis kelamin <span class="req">*</span></span><div class="opts"><label><input type="radio" name="jk" value="Laki-laki" required><span>Laki-laki</span></label><label><input type="radio" name="jk" value="Perempuan"><span>Perempuan</span></label></div><span class="err">Pilih salah satu.</span></div>
     <div class="f"><label for="kota">Kota/kabupaten domisili <span class="req">*</span></label><input type="text" id="kota" name="kota" required maxlength="80" placeholder="Contoh: Kabupaten Sleman"><span class="err">Kota/kabupaten wajib diisi.</span></div>
     <div class="f"><label for="prov">Provinsi domisili <span class="req">*</span></label><select id="prov" name="prov" required><option value="">Pilih provinsi</option></select><span class="err">Pilih provinsi.</span></div>
   </div>
@@ -148,95 +159,95 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
 
 <!-- 2. KATEGORI -->
 <section class="sec" data-s="1">
-  <h2>Kategori dan paket</h2>
-  <p class="lead">Kategori menentukan berkas yang perlu diunggah. Panitia akan memverifikasinya sebelum invoice diterbitkan.</p>
+  <h2>Kategori dan Paket</h2>
+  <p class="lead">Kategori menentukan berkas yang perlu diunggah. Panitia akan memverifikasinya sebelum <em>invoice</em> diterbitkan.</p>
   <div class="grid">
     <div class="f full"><span class="lab">Kategori kepesertaan <span class="req">*</span></span>
-      <div class="opts col cat">
-        <label><input type="radio" name="kategori" value="Mahasiswa Aktif FIKK UNY" required><span><b>Mahasiswa aktif FIKK UNY</b><small>Terdaftar aktif di Fakultas Ilmu Keolahragaan dan Kesehatan UNY</small></span></label>
+      <div class="opts col">
+        <label><input type="radio" name="kategori" value="Mahasiswa Aktif FIKK UNY" required><span><b>Mahasiswa Aktif FIKK UNY</b><small>Terdaftar aktif di Fakultas Ilmu Keolahragaan dan Kesehatan UNY</small></span></label>
         <label><input type="radio" name="kategori" value="Alumni FIKK UNY"><span><b>Alumni FIKK UNY</b><small>Lulusan FIKK UNY</small></span></label>
-        <label><input type="radio" name="kategori" value="Mahasiswa Invitasi (Kampus Lain)"><span><b>Mahasiswa invitasi (kampus lain)</b><small>Mahasiswa aktif perguruan tinggi lain dengan undangan dosen atau panitia</small></span></label>
-        <label><input type="radio" name="kategori" value="Peserta Umum"><span><b>Peserta umum</b><small>Pelatih, atlet, guru, atau praktisi di luar kategori kampus</small></span></label>
+        <label><input type="radio" name="kategori" value="Invitasi"><span><b>Invitasi</b><small>Mahasiswa kampus lain atau peserta umum yang diundang panitia</small></span></label>
       </div><span class="err">Pilih kategori kepesertaan.</span></div>
 
-    <p class="sub full" data-when="kategori=Mahasiswa Aktif FIKK UNY">Data mahasiswa aktif</p>
+    <p class="sub full" data-when="kategori=Mahasiswa Aktif FIKK UNY">Data Mahasiswa Aktif</p>
     <div class="f" data-when="kategori=Mahasiswa Aktif FIKK UNY"><label for="aktif_prodi">Program studi di UNY <span class="req">*</span></label><input type="text" id="aktif_prodi" name="aktif_prodi" required maxlength="120" placeholder="Contoh: Pendidikan Kepelatihan Olahraga"><span class="err">Program studi wajib diisi.</span></div>
     <div class="f" data-when="kategori=Mahasiswa Aktif FIKK UNY"><label for="aktif_nim">NIM <span class="req">*</span></label><input type="text" id="aktif_nim" name="aktif_nim" required maxlength="30" inputmode="numeric"><span class="err">NIM wajib diisi.</span></div>
 
-    <p class="sub full" data-when="kategori=Alumni FIKK UNY">Data alumni</p>
+    <p class="sub full" data-when="kategori=Alumni FIKK UNY">Data Alumni</p>
     <div class="f" data-when="kategori=Alumni FIKK UNY"><label for="alumni_prodi">Program studi asal di UNY <span class="req">*</span></label><input type="text" id="alumni_prodi" name="alumni_prodi" required maxlength="120"><span class="err">Program studi asal wajib diisi.</span></div>
     <div class="f" data-when="kategori=Alumni FIKK UNY"><label for="alumni_tahun">Tahun lulus <span class="req">*</span></label><input type="number" id="alumni_tahun" name="alumni_tahun" required min="1960" max="2026" inputmode="numeric" placeholder="2022"><span class="err">Isi tahun lulus 1960–2026.</span></div>
 
-    <p class="sub full" data-when="kategori=Mahasiswa Invitasi (Kampus Lain)">Data mahasiswa invitasi</p>
-    <div class="f full" data-when="kategori=Mahasiswa Invitasi (Kampus Lain)"><label for="inv_pt">Nama perguruan tinggi asal <span class="req">*</span></label><input type="text" id="inv_pt" name="inv_pt" required maxlength="150"><span class="err">Nama perguruan tinggi wajib diisi.</span></div>
-    <div class="f" data-when="kategori=Mahasiswa Invitasi (Kampus Lain)"><label for="inv_prodi">Program studi/jurusan <span class="req">*</span></label><input type="text" id="inv_prodi" name="inv_prodi" required maxlength="120"><span class="err">Program studi wajib diisi.</span></div>
-    <div class="f" data-when="kategori=Mahasiswa Invitasi (Kampus Lain)"><label for="inv_nim">NIM/nomor mahasiswa <span class="req">*</span></label><input type="text" id="inv_nim" name="inv_nim" required maxlength="30"><span class="err">NIM wajib diisi.</span></div>
-    <div class="f" data-when="kategori=Mahasiswa Invitasi (Kampus Lain)"><label for="inv_pic">Dosen/koordinator yang menyampaikan invitasi <span class="req">*</span></label><input type="text" id="inv_pic" name="inv_pic" required maxlength="150" placeholder="Nama dan kontak"><span class="err">Nama dosen atau kontak wajib diisi.</span></div>
-    <div class="f" data-when="kategori=Mahasiswa Invitasi (Kampus Lain)"><label for="inv_kode">Kode undangan</label><input type="text" id="inv_kode" name="inv_kode" maxlength="40"><span class="hint">Isi jika diberikan panitia</span></div>
-
-    <p class="sub full" data-when="kategori=Peserta Umum">Data peserta umum</p>
-    <div class="f full" data-when="kategori=Peserta Umum"><label for="umum_latar">Latar belakang utama <span class="req">*</span></label><select id="umum_latar" name="umum_latar" required><option value="">Pilih latar belakang</option><option>Pelatih klub/sekolah/daerah</option><option>Atlet atau mantan atlet</option><option>Guru PJOK</option><option>Pengurus/official olahraga</option><option>Tenaga kesehatan/sport science</option><option>Lainnya</option></select><span class="err">Pilih latar belakang utama.</span></div>
+    <p class="sub full" data-when="kategori=Invitasi">Data Invitasi</p>
+    <div class="f full" data-when="kategori=Invitasi"><span class="lab">Jenis invitasi <span class="req">*</span></span><div class="opts row2"><label><input type="radio" name="inv_jenis" value="Mahasiswa" required><span><b>Mahasiswa</b><small>Mahasiswa aktif perguruan tinggi lain</small></span></label><label><input type="radio" name="inv_jenis" value="Umum"><span><b>Umum</b><small>Pelatih, atlet, guru, atau praktisi</small></span></label></div><span class="err">Pilih jenis invitasi.</span></div>
+    <div class="f full" data-when="kategori=Invitasi&amp;inv_jenis=Umum"><label for="umum_latar">Latar belakang <span class="req">*</span></label><select id="umum_latar" name="umum_latar" required><option value="">Pilih latar belakang</option><option>Pelatih klub/sekolah/daerah</option><option>Atlet atau mantan atlet</option><option>Guru PJOK</option><option>Pengurus/official olahraga</option><option>Tenaga kesehatan/sport science</option><option>Lainnya</option></select><span class="err">Pilih latar belakang.</span></div>
+    <div class="f full" data-when="kategori=Invitasi&amp;inv_jenis=Mahasiswa"><label for="inv_pt">Nama perguruan tinggi asal <span class="req">*</span></label><input type="text" id="inv_pt" name="inv_pt" required maxlength="150"><span class="err">Nama perguruan tinggi wajib diisi.</span></div>
+    <div class="f" data-when="kategori=Invitasi&amp;inv_jenis=Mahasiswa"><label for="inv_prodi">Program studi/jurusan <span class="req">*</span></label><input type="text" id="inv_prodi" name="inv_prodi" required maxlength="120"><span class="err">Program studi wajib diisi.</span></div>
+    <div class="f" data-when="kategori=Invitasi&amp;inv_jenis=Mahasiswa"><label for="inv_nim">NIM/nomor mahasiswa <span class="req">*</span></label><input type="text" id="inv_nim" name="inv_nim" required maxlength="30"><span class="err">NIM wajib diisi.</span></div>
+    <div class="f" data-when="kategori=Invitasi&amp;inv_jenis=Mahasiswa"><label for="inv_pic">Dosen/koordinator yang menyampaikan invitasi <span class="req">*</span></label><input type="text" id="inv_pic" name="inv_pic" required maxlength="150" placeholder="Nama dan kontak"><span class="err">Nama dosen atau kontak wajib diisi.</span></div>
+    <div class="f" data-when="kategori=Invitasi&amp;inv_jenis=Mahasiswa"><label for="inv_kode">Kode undangan</label><input type="text" id="inv_kode" name="inv_kode" maxlength="40"><span class="hint">Isi jika diberikan panitia</span></div>
 
     <div class="f full" data-when="kategori=*"><span class="lab">Pilihan paket <span class="req">*</span></span>
-      <div class="opts col">
-        <label><input type="radio" name="paket" value="Mandiri" required><span><b>Paket Mandiri</b><small>Program akademik lengkap, fasilitas peserta dan konsumsi. Penginapan diatur sendiri.</small></span></label>
-        <label id="lengkapLab"><input type="radio" name="paket" value="Lengkap"><span><b>Paket Lengkap</b><small id="lengkapNote">Semua fasilitas Paket Mandiri ditambah penginapan 4 malam di edOTEL (19–23 Maret 2027), 1 kamar untuk 2 peserta.</small></span></label>
-      </div><span class="hint">Rincian biaya dikirim melalui invoice setelah kategori dan paket diverifikasi.</span><span class="err">Pilih paket.</span></div>
+      <div class="opts row2">
+        <label><input type="radio" name="paket" value="Mandiri" required><span><b>Paket Mandiri</b><small>Program akademik, fasilitas peserta, dan konsumsi. Penginapan diatur sendiri.</small></span></label>
+        <label id="lengkapLab"><input type="radio" name="paket" value="Lengkap"><span><b>Paket Lengkap</b><small>Semua fasilitas Paket Mandiri + penginapan 4 malam di edOTEL, 1 kamar 2 peserta.</small><span class="tag hide" id="lengkapTag">Tidak tersedia untuk mahasiswa aktif FIKK UNY</span></span></label>
+      </div><span class="hint">Rincian biaya dikirim melalui <em>invoice</em> setelah kategori dan paket diverifikasi.</span><span class="err">Pilih paket.</span></div>
   </div>
 </section>
 
 <!-- 3. ATLETIK -->
 <section class="sec" data-s="2">
-  <h2>Atletik dan kebutuhan</h2>
-  <p class="lead">Membantu panitia mengenal latar peserta dan menyiapkan apparel serta akomodasi.</p>
+  <h2>Atletik dan Kebutuhan</h2>
+  <p class="lead">Membantu panitia mengenal latar peserta dan menyiapkan <em>apparel</em> serta akomodasi.</p>
   <div class="grid">
     <div class="f full"><label for="klub">Klub/instansi tempat melatih atau beraktivitas</label><input type="text" id="klub" name="klub" maxlength="150" placeholder="Contoh: PASI Kabupaten Sleman"><span class="hint">Kosongkan jika belum ada</span></div>
     <div class="f full"><label for="pengalaman">Pengalaman sebagai pelatih/atlet <span class="req">*</span></label><textarea id="pengalaman" name="pengalaman" required maxlength="1500" placeholder="Contoh: Atlet lari 400 m tingkat provinsi 2018–2021, asisten pelatih klub sejak 2023."></textarea><span class="err">Ceritakan singkat, atau tulis "Belum ada".</span></div>
     <div class="f"><label for="spesialisasi">Spesialisasi/nomor atletik utama <span class="req">*</span></label><select id="spesialisasi" name="spesialisasi" required><option value="">Pilih nomor</option><option>Lari jarak pendek</option><option>Lari gawang</option><option>Lari jarak menengah dan jauh</option><option>Jalan cepat</option><option>Lari jalan raya dan trail</option><option>Lompat</option><option>Lempar</option><option>Nomor gabungan (saptalomba/dasalomba)</option><option>Atletik anak/umum</option></select><span class="err">Pilih nomor utama.</span></div>
     <div class="f"><label for="spes_lain">Nomor spesialisasi lain</label><input type="text" id="spes_lain" name="spes_lain" maxlength="120"><span class="hint">Opsional</span></div>
-    <div class="f"><label for="jersey">Ukuran jersey <span class="req">*</span></label><select id="jersey" name="jersey" required data-size></select><span class="err">Pilih ukuran jersey.</span></div>
-    <div class="f"><label for="polo">Ukuran polo <span class="req">*</span></label><select id="polo" name="polo" required data-size></select><span class="err">Pilih ukuran polo.</span></div>
-    <div class="f full" data-when="paket=Lengkap"><span class="lab">Kebutuhan penginapan <span class="req">*</span></span><div class="opts col"><label><input type="radio" name="penginapan" value="Kamar berbagi (1 kamar 2 peserta)" required> Kamar berbagi, 1 kamar 2 peserta</label><label><input type="radio" name="penginapan" value="Ingin kamar privat (biaya tambahan, jika tersedia)"> Ingin kamar privat <small>&nbsp;biaya tambahan, jika tersedia</small></label></div><span class="hint">Transportasi dan shuttle tidak termasuk paket.</span><span class="err">Pilih kebutuhan penginapan.</span></div>
-    <div class="f full"><span class="lab">Apakah memerlukan dukungan akses saat pelatihan? <span class="req">*</span></span><div class="opts"><label><input type="radio" name="akses" value="Tidak" required> Tidak</label><label><input type="radio" name="akses" value="Ya"> Ya</label></div><span class="err">Pilih salah satu.</span></div>
+    <div class="f"><label for="jersey">Ukuran <em>jersey</em> <span class="req">*</span></label><select id="jersey" name="jersey" required data-size></select><span class="err">Pilih ukuran <em>jersey</em>.</span></div>
+    <div class="f"><label for="polo">Ukuran <em>polo</em> <span class="req">*</span></label><select id="polo" name="polo" required data-size></select><span class="err">Pilih ukuran <em>polo</em>.</span></div>
+    <div class="f full" data-when="paket=Lengkap"><span class="lab">Kebutuhan penginapan <span class="req">*</span></span><div class="opts row2"><label><input type="radio" name="penginapan" value="Kamar berbagi (1 kamar 2 peserta)" required><span><b>Kamar Berbagi</b><small>1 kamar untuk 2 peserta</small></span></label><label><input type="radio" name="penginapan" value="Ingin kamar privat (biaya tambahan, jika tersedia)"><span><b>Kamar Privat</b><small>Biaya tambahan, jika tersedia</small></span></label></div><span class="hint">Transportasi dan <em>shuttle</em> tidak termasuk paket.</span><span class="err">Pilih kebutuhan penginapan.</span></div>
+    <div class="f full"><span class="lab">Apakah memerlukan dukungan akses saat pelatihan? <span class="req">*</span></span><div class="opts"><label><input type="radio" name="akses" value="Tidak" required><span>Tidak</span></label><label><input type="radio" name="akses" value="Ya"><span>Ya</span></label></div><span class="err">Pilih salah satu.</span></div>
     <div class="f full" data-when="akses=Ya"><label for="akses_ket">Jelaskan dukungan yang dibutuhkan <span class="req">*</span></label><textarea id="akses_ket" name="akses_ket" required maxlength="800" placeholder="Contoh: akses kursi roda, juru bahasa isyarat, kebutuhan diet khusus"></textarea><span class="err">Jelaskan dukungan yang dibutuhkan.</span></div>
   </div>
 </section>
 
 <!-- 4. DOKUMEN -->
 <section class="sec" data-s="3">
-  <h2>Dokumen peserta</h2>
-  <p class="lead">JPG, PNG atau PDF. Foto otomatis diperkecil, PDF maksimal 5 MB. Berkas hanya dapat diakses panitia.</p>
+  <h2>Dokumen Peserta</h2>
+  <p class="lead">JPG, PNG, atau PDF. Foto otomatis diperkecil, PDF maksimal 5 MB. Berkas hanya dapat diakses panitia.</p>
   <div class="grid" id="files"></div>
 </section>
 
 <!-- 5. PERSETUJUAN -->
 <section class="sec" data-s="4">
-  <h2>Tinjau dan setujui</h2>
-  <p class="lead">Periksa ringkasan, lalu centang seluruh pernyataan untuk mengirim.</p>
+  <h2>Tinjau dan Setujui</h2>
+  <p class="lead">Periksa ringkasan, lalu centang pernyataan wajib untuk mengirim.</p>
   <div id="review"></div>
   <div class="grid" style="margin-top:18px">
-    <div class="f full"><span class="lab">Pernyataan peserta <span class="req">*</span></span>
-      <div class="opts col" id="okList">
-        <label><input type="checkbox" name="ok_data" value="Ya" required> Saya menyatakan data pendaftaran ini benar dan dapat diverifikasi panitia.</label>
-        <label><input type="checkbox" name="ok_ketentuan" value="Ya" required> Saya telah membaca dan menyetujui ketentuan kepesertaan, DP 50%, pelunasan H-2 briefing, serta kebijakan refund Model B.</label>
-        <label><input type="checkbox" name="ok_privasi" value="Ya" required> Saya memahami data digunakan terbatas untuk pendaftaran, pembelajaran, penerbitan sertifikat jika memenuhi syarat, dan administrasi kegiatan.</label>
-        <label><input type="checkbox" name="ok_cecs" value="Ya" required> Saya menyatakan kesediaan penuh untuk mematuhi seluruh regulasi, kode etik, dan kurikulum World Athletics Coaching Education and Certification System (CECS) Level 1.</label>
-        <label><input type="checkbox" name="ok_komitmen" value="Ya" required> Saya berkomitmen mengikuti seluruh rangkaian kegiatan secara disiplin, menjaga profesionalisme, dan menerima keputusan instruktur serta penyelenggara demi integritas kepelatihan atletik.</label>
-      </div><span class="err">Centang seluruh pernyataan untuk melanjutkan.</span></div>
-    <div class="f full"><span class="lab">Bersedia foto/video kegiatan yang memuat diri Anda digunakan sebagai dokumentasi publikasi IHSR? <span class="req">*</span></span><div class="opts"><label><input type="radio" name="publikasi" value="Bersedia" required> Bersedia</label><label><input type="radio" name="publikasi" value="Tidak bersedia"> Tidak bersedia</label></div><span class="err">Pilih salah satu.</span></div>
+    <div class="f full" id="okBox"><span class="lab">Pernyataan peserta <span class="req">*</span></span>
+      <div class="opts col">
+        <label><input type="checkbox" name="ok_data" value="Ya" data-req><span>Saya menyatakan data pendaftaran ini benar dan dapat diverifikasi panitia.</span></label>
+        <label><input type="checkbox" name="ok_ketentuan" value="Ya" data-req><span>Saya telah membaca dan menyetujui ketentuan kepesertaan, DP 50%, pelunasan H-2 <em>briefing</em>, serta kebijakan <em>refund</em> Model B.</span></label>
+        <label><input type="checkbox" name="ok_privasi" value="Ya" data-req><span>Saya memahami data digunakan terbatas untuk pendaftaran, pembelajaran, penerbitan sertifikat jika memenuhi syarat, dan administrasi kegiatan.</span></label>
+        <label><input type="checkbox" name="ok_cecs" value="Ya" data-req><span>Saya menyatakan kesediaan penuh untuk mematuhi seluruh regulasi, kode etik, dan kurikulum World Athletics <em>Coaching Education and Certification System</em> (CECS) Level 1.</span></label>
+        <label><input type="checkbox" name="ok_komitmen" value="Ya" data-req><span>Saya berkomitmen mengikuti seluruh rangkaian kegiatan secara disiplin, menjaga profesionalisme, dan menerima keputusan instruktur serta penyelenggara demi integritas kepelatihan atletik.</span></label>
+        <label><input type="checkbox" name="publikasi" value="Ya"><span>Saya bersedia foto/video kegiatan yang memuat diri saya digunakan sebagai dokumentasi publikasi IHSR. <small>Opsional</small></span></label>
+      </div><span class="err">Centang kelima pernyataan wajib untuk melanjutkan.</span></div>
     <input type="text" name="website" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
   </div>
 </section>
 
 <style>
 .nav{display:flex;align-items:center;gap:10px;margin-top:28px;padding-top:18px;border-top:1px solid #e5ebf4;flex-wrap:wrap}
-.note{margin-right:auto;font-size:.78rem;color:var(--muted)}
-.btn{border:0;border-radius:8px;background:var(--blue);color:#fff;padding:0 22px;min-height:50px;font:800 .88rem Inter,sans-serif;cursor:pointer;box-shadow:0 11px 28px rgba(30,123,255,.2);transition:transform .2s,background .2s}
-.btn:hover{background:#0766e9;transform:translateY(-2px)}
+.note{margin-right:auto;font-size:.8rem;color:var(--muted);background:none;border:0;padding:0;font-family:inherit;text-align:left}
+button.note{cursor:pointer;color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:36px}
+.btn{border:0;border-radius:8px;background:var(--blue);color:#fff;padding:0 22px;min-height:50px;font:800 .88rem Inter,sans-serif;cursor:pointer;box-shadow:0 11px 28px rgba(30,123,255,.2);transition:transform .2s,background .2s,box-shadow .2s}
+.btn:not(:disabled):hover{background:#0766e9;transform:translateY(-2px)}
 .btn.ghost{background:#fff;color:var(--navy);border:1.5px solid var(--line);box-shadow:none}
-.btn.ghost:hover{background:#eef5ff}
+.btn.ghost:not(:disabled):hover{background:#eef5ff}
 .btn[hidden]{display:none}
-.btn:disabled{opacity:.6;cursor:progress;transform:none}
+.btn:disabled{background:var(--dis);color:var(--disink);box-shadow:none;cursor:not-allowed;border:1.5px dashed var(--disline)}
+.btn.busy{cursor:progress}
 .btn:focus-visible{outline:3px solid #ffbf47;outline-offset:3px}
 .rv{border:1px solid #dbe5ef;border-radius:10px;margin-bottom:10px;overflow:hidden}
 .rv h3{display:flex;justify-content:space-between;align-items:center;font-size:.95rem;font-weight:800;color:var(--navy);padding:9px 14px;background:var(--soft);letter-spacing:-.01em}
@@ -254,9 +265,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
 <div class="fail" id="fail" role="alert"></div>
 <div class="prog" id="prog" aria-live="polite"><span id="progText">Mengunggah dokumen…</span><div class="bar"><i id="progBar"></i></div></div>
 <div class="nav">
-  <span class="note" id="note">Isian tersimpan sementara di perangkat ini</span>
+  <span class="note" id="note" aria-live="polite"></span>
   <button type="button" class="btn ghost" id="back">Kembali</button>
-  <button type="button" class="btn" id="next">Lanjut</button>
+  <button type="button" class="btn" id="next" disabled>Lanjut</button>
 </div>
 </div>
 </form>
@@ -277,34 +288,34 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
 </style>
 <section class="wrap finish" id="done" aria-live="polite">
   <div class="card">
-    <h2 style="font-size:clamp(1.7rem,4vw,2.2rem);font-weight:850;color:var(--navy)">Registrasi diterima.</h2>
-    <p class="lead">Simpan nomor registrasi ini. Konfirmasi juga dikirim ke email kamu.</p>
-    <div class="ticket"><div class="tt"><span>Nomor registrasi</span><span class="code" id="code"></span></div><div class="tb" id="tb"></div></div>
+    <h2 style="font-size:clamp(1.7rem,4vw,2.2rem);font-weight:850;color:var(--navy)">Registrasi Diterima.</h2>
+    <p class="lead">Simpan nomor registrasi ini. Konfirmasi juga dikirim ke <em>email</em> kamu.</p>
+    <div class="ticket"><div class="tt"><span>Nomor Registrasi</span><span class="code" id="code"></span></div><div class="tb" id="tb"></div></div>
     <ol class="flow">
       <li class="now"><span>01</span>Formulir terkirim</li>
       <li><span>02</span>Verifikasi KTM, kampus, dan undangan oleh panitia</li>
-      <li><span>03</span>Terima informasi biaya dan invoice</li>
+      <li><span>03</span><span style="all:unset">Terima informasi biaya dan <em>invoice</em></span></li>
       <li><span>04</span>Bayar DP 50% dan konfirmasi pembayaran</li>
-      <li><span>05</span>Pelunasan paling lambat H-2 briefing</li>
+      <li><span>05</span><span style="all:unset">Pelunasan paling lambat H-2 <em>briefing</em></span></li>
     </ol>
-    <div class="nav"><span class="note">Butuh koreksi data? Hubungi admin IHSR dengan menyebut nomor registrasi.</span><button type="button" class="btn ghost" id="copy">Salin nomor</button></div>
+    <div class="nav"><span class="note">Butuh koreksi data? Hubungi admin IHSR dengan menyebut nomor registrasi.</span><button type="button" class="btn ghost" id="copy">Salin Nomor</button></div>
   </div>
 </section>
 </main>
 
 <script>
 {
-const STEPS=["Data diri","Kategori","Atletik","Dokumen","Persetujuan"];
+const STEPS=["Data Diri","Kategori","Atletik","Dokumen","Persetujuan"];
 const PROV=["Aceh","Sumatera Utara","Sumatera Barat","Riau","Kepulauan Riau","Jambi","Sumatera Selatan","Kepulauan Bangka Belitung","Bengkulu","Lampung","DKI Jakarta","Jawa Barat","Banten","Jawa Tengah","DI Yogyakarta","Jawa Timur","Bali","Nusa Tenggara Barat","Nusa Tenggara Timur","Kalimantan Barat","Kalimantan Tengah","Kalimantan Selatan","Kalimantan Timur","Kalimantan Utara","Sulawesi Utara","Gorontalo","Sulawesi Tengah","Sulawesi Barat","Sulawesi Selatan","Sulawesi Tenggara","Maluku","Maluku Utara","Papua","Papua Barat","Papua Barat Daya","Papua Tengah","Papua Pegunungan","Papua Selatan"];
 const SIZES=["XS","S","M","L","XL","XXL","3XL"];
 const FILES=[
-  {id:"pasfoto",label:"Pas foto 3x4",img:true,hint:"Latar polos, wajah terlihat jelas"},
-  {id:"ktp",label:"Kartu Tanda Penduduk (KTP)",hint:"Foto atau scan yang terbaca"},
-  {id:"ktm_uny",label:"Kartu Tanda Mahasiswa aktif UNY",when:"Mahasiswa Aktif FIKK UNY"},
-  {id:"kartu_alumni",label:"Kartu alumni UNY atau ijazah",when:"Alumni FIKK UNY"},
-  {id:"ktm_inv",label:"Kartu Tanda Mahasiswa aktif (kampus asal)",when:"Mahasiswa Invitasi (Kampus Lain)"}
+  {id:"pasfoto",label:"Pas Foto 3x4",img:true,hint:"Latar polos, wajah terlihat jelas"},
+  {id:"ktp",label:"Kartu Tanda Penduduk (KTP)",hint:"Foto atau <em>scan</em> yang terbaca"},
+  {id:"ktm_uny",label:"Kartu Tanda Mahasiswa Aktif UNY",when:"kategori=Mahasiswa Aktif FIKK UNY"},
+  {id:"kartu_alumni",label:"Kartu Alumni UNY atau Ijazah",when:"kategori=Alumni FIKK UNY"},
+  {id:"ktm_inv",label:"Kartu Tanda Mahasiswa Aktif (Kampus Asal)",when:"kategori=Invitasi&inv_jenis=Mahasiswa"}
 ];
-const KEY="ihsr-cecs27-draft-v1";
+const KEY="ihsr-cecs27-draft-v2";
 const $=s=>document.querySelector(s);
 const form=$("#form");
 const gas=!!(window.google&&google.script&&google.script.run);
@@ -316,56 +327,77 @@ if(!live)$("#demo").hidden=false;
 
 $("#prov").insertAdjacentHTML("beforeend",PROV.map(p=>`<option>${p}</option>`).join(""));
 document.querySelectorAll("[data-size]").forEach(s=>s.innerHTML='<option value="">Pilih ukuran</option>'+SIZES.map(z=>`<option>${z}</option>`).join(""));
-$("#files").innerHTML=FILES.map(f=>`<div class="f full" id="box-${f.id}" ${f.when?`data-when="kategori=${f.when}"`:""}><span class="lab">${f.label} <span class="req">*</span></span><div class="drop" id="drop-${f.id}"><div class="th" id="th-${f.id}">${f.img?"FOTO":"BERKAS"}</div><div class="nm" id="nm-${f.id}">Belum ada berkas<small>${f.hint||"JPG, PNG atau PDF"}</small></div><span class="btn ghost pick" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px">Pilih<input type="file" id="file-${f.id}" accept="${f.img?"image/jpeg,image/png":"image/jpeg,image/png,application/pdf"}" aria-label="${f.label}"></span></div><span class="err" id="er-${f.id}">Unggah berkas ini.</span></div>`).join("");
+$("#files").innerHTML=FILES.map(f=>`<div class="f full" id="box-${f.id}" ${f.when?`data-when="${f.when}"`:""}><span class="lab">${f.label} <span class="req">*</span></span><div class="drop" id="drop-${f.id}"><div class="th" id="th-${f.id}">${f.img?"FOTO":"BERKAS"}</div><div class="nm" id="nm-${f.id}">Belum ada berkas<small>${f.hint||"JPG, PNG, atau PDF"}</small></div><span class="btn ghost pick" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px">Pilih<input type="file" id="file-${f.id}" accept="${f.img?"image/jpeg,image/png":"image/jpeg,image/png,application/pdf"}" aria-label="${f.label}"></span></div><span class="err" id="er-${f.id}">Unggah berkas ini.</span></div>`).join("");
 
 const val=n=>{const els=form.querySelectorAll(`[name="${n}"]`);if(!els.length)return"";if(els[0].type==="radio")return form.querySelector(`[name="${n}"]:checked`)?.value||"";if(els[0].type==="checkbox")return els[0].checked?"Ya":"";return els[0].value.trim()};
-function shown(el){
-  const w=el.dataset.when;if(!w)return true;
-  const [k,v]=w.split("=");const x=val(k);
-  return v==="*"?!!x:x===v;
-}
+const cond=w=>w.split("&").every(c=>{const [k,v]=c.split("=");const x=val(k);return v==="*"?!!x:x===v});
+const shown=el=>!el.dataset.when||cond(el.dataset.when);
+const fileShown=f=>!f.when||cond(f.when);
+
 function sync(){
-  form.querySelectorAll("[data-when]").forEach(el=>el.classList.toggle("hide",!shown(el)));
   const aktif=val("kategori")==="Mahasiswa Aktif FIKK UNY";
   const L=form.querySelector('[name=paket][value=Lengkap]');
   L.disabled=aktif;
+  $("#lengkapLab").classList.toggle("is-off",aktif);
+  $("#lengkapLab").setAttribute("aria-disabled",aktif);
+  $("#lengkapTag").classList.toggle("hide",!aktif);
   if(aktif&&L.checked){L.checked=false;form.querySelector('[name=paket][value=Mandiri]').checked=true}
-  $("#lengkapNote").textContent=aktif?"Tidak tersedia untuk kategori mahasiswa aktif FIKK UNY.":"Semua fasilitas Paket Mandiri ditambah penginapan 4 malam di edOTEL (19–23 Maret 2027), 1 kamar untuk 2 peserta.";
-  form.querySelectorAll("[data-when]").forEach(el=>el.classList.toggle("hide",!shown(el)));
+  for(let n=0;n<2;n++)form.querySelectorAll("[data-when]").forEach(el=>el.classList.toggle("hide",!shown(el)));
+  refresh();
 }
+
+/* ---- validation ---- */
+function fieldBad(f){
+  if(f.closest(".hide"))return false;
+  if(f.id.startsWith("box-"))return !files[f.id.slice(4)];
+  if(f.id==="okBox")return [...f.querySelectorAll("input[data-req]")].some(c=>!c.checked);
+  const el=f.querySelector("input:not([type=file]),select,textarea");if(!el)return false;
+  const v=val(el.name);
+  if(el.required&&!v)return true;
+  if(!v)return false;
+  if(el.type==="email")return !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v);
+  if(el.dataset.rule==="wa")return !/^(\+62|62|0)8\d{7,12}$/.test(v.replace(/[\s.-]/g,""));
+  if(el.dataset.rule==="past"){const d=new Date(v+"T00:00");return isNaN(d)||d>new Date()||d.getFullYear()<1940}
+  if(el.type==="number")return +v<+el.min||+v>+el.max;
+  return false;
+}
+const fieldsOf=i=>[...form.querySelectorAll(`.sec[data-s="${i}"] .f`)];
+const missing=i=>fieldsOf(i).filter(fieldBad);
+function mark(f){f.classList.toggle("bad",fieldBad(f))}
+function showMissing(){
+  const m=missing(cur);m.forEach(f=>f.classList.add("bad"));
+  if(m[0]){m[0].scrollIntoView({behavior:"smooth",block:"center"});const c=m[0].querySelector("input:not([type=file]),select,textarea");if(c)c.focus({preventScroll:true})}
+}
+function refresh(){
+  const m=missing(cur).length;
+  $("#next").disabled=busy||m>0;
+  const note=$("#note");
+  if(busy){note.textContent="";return}
+  if(m>0){
+    note.outerHTML=`<button type="button" class="note" id="note">${cur===4?"Lengkapi pernyataan wajib":`Lengkapi ${m} isian wajib lagi`}</button>`;
+    $("#note").addEventListener("click",showMissing);
+  }else{
+    note.outerHTML=`<span class="note" id="note">${cur===4?"Siap dikirim":"Semua isian wajib lengkap"}</span>`;
+  }
+  drawSteps();
+}
+
 function drawSteps(){
-  $("#steps").innerHTML=STEPS.map((s,i)=>`<button type="button" class="st${i===cur?" is-on":i<reached||i<cur?" is-done":""}" data-i="${i}" ${i>reached?"disabled":""} aria-current="${i===cur?"step":"false"}" aria-label="Langkah ${i+1}: ${s}${i!==cur&&i<reached?" (selesai)":""}"><b><i aria-hidden="true">✓</i>${i+1}</b><span>${s}</span></button>`).join("");
+  const ok=i=>missing(i).length===0;
+  $("#steps").innerHTML=STEPS.map((s,i)=>{
+    const can=i<=reached||(i===cur+1&&ok(cur));
+    const done=i!==cur&&i<reached&&ok(i);
+    return `<button type="button" class="st${i===cur?" is-on":done?" is-done":""}" data-i="${i}" ${can?"":"disabled"} aria-current="${i===cur?"step":"false"}" aria-label="Langkah ${i+1}: ${s}${done?" (selesai)":""}"><b><i aria-hidden="true">✓</i>${i+1}</b><span>${s}</span></button>`}).join("");
   $("#stepname").textContent=`Langkah ${cur+1} dari ${STEPS.length}: ${STEPS[cur]}`;
 }
 function show(i,scroll){
   cur=i;reached=Math.max(reached,i);
   document.querySelectorAll(".sec").forEach(s=>s.classList.toggle("on",+s.dataset.s===i));
   $("#back").hidden=i===0;
-  $("#next").textContent=i===STEPS.length-1?"Kirim registrasi":"Lanjut";
+  $("#next").textContent=i===STEPS.length-1?"Kirim Registrasi":"Lanjut";
   if(i===4)drawReview();
-  drawSteps();save();
+  refresh();save();
   if(scroll)$(".top").scrollIntoView({behavior:"smooth",block:"start"});
-}
-function check(i){
-  const sec=form.querySelector(`.sec[data-s="${i}"]`);let first=null;
-  sec.querySelectorAll(".f").forEach(f=>{
-    if(f.closest(".hide")){f.classList.remove("bad");return}
-    let bad=false;
-    if(f.id.startsWith("box-"))bad=!files[f.id.slice(4)];
-    else if(f.querySelector("#okList"))bad=[...f.querySelectorAll("input[type=checkbox]")].some(c=>!c.checked);
-    else{
-      const el=f.querySelector("input:not([type=file]),select,textarea");if(!el){return}
-      const v=val(el.name);
-      if(el.required&&!v)bad=true;
-      else if(v&&el.type==="email"&&!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v))bad=true;
-      else if(v&&el.dataset.rule==="wa"&&!/^(\+62|62|0)8\d{7,12}$/.test(v.replace(/[\s.-]/g,"")))bad=true;
-      else if(v&&el.dataset.rule==="past"){const d=new Date(v+"T00:00");bad=isNaN(d)||d>new Date()||d.getFullYear()<1940}
-      else if(v&&el.type==="number"&&(+v<+el.min||+v>+el.max))bad=true;
-    }
-    f.classList.toggle("bad",bad);if(bad&&!first)first=f;
-  });
-  if(first){first.scrollIntoView({behavior:"smooth",block:"center"});const c=first.querySelector("input:not([type=file]),select,textarea");if(c)c.focus({preventScroll:true})}
-  return !first;
 }
 function collect(){
   const o={};
@@ -379,23 +411,31 @@ function collect(){
 function save(){try{const d=collect();delete d.website;localStorage.setItem(KEY,JSON.stringify({d,cur,reached}))}catch(e){}}
 function restore(){
   let st=null;try{st=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
-  if(!st||!st.d){sync();show(0);return}
-  for(const [k,v] of Object.entries(st.d)){
-    form.querySelectorAll(`[name="${k}"]`).forEach(el=>{if(el.type==="radio")el.checked=el.value===v;else if(el.type==="checkbox")el.checked=v==="Ya";else if(el.type!=="file")el.value=v});
+  if(st&&st.d){
+    for(const [k,v] of Object.entries(st.d)){
+      form.querySelectorAll(`[name="${k}"]`).forEach(el=>{if(el.type==="radio")el.checked=el.value===v;else if(el.type==="checkbox")el.checked=v==="Ya";else if(el.type!=="file")el.value=v});
+    }
+    reached=Math.min(st.reached||0,3);cur=Math.min(st.cur||0,3);
   }
-  sync();reached=Math.min(st.reached||0,3);show(Math.min(st.cur||0,3));
+  sync();show(cur);
 }
 const fmtDate=v=>v?new Date(v+"T00:00").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"}):"";
+const katLabel=d=>d.kategori==="Invitasi"?("Invitasi — "+(d.inv_jenis||"")):d.kategori;
 function drawReview(){
-  const d=collect(),k=d.kategori;
-  const akad={"Mahasiswa Aktif FIKK UNY":[["Program studi",d.aktif_prodi],["NIM",d.aktif_nim]],"Alumni FIKK UNY":[["Program studi asal",d.alumni_prodi],["Tahun lulus",d.alumni_tahun]],"Mahasiswa Invitasi (Kampus Lain)":[["Perguruan tinggi",d.inv_pt],["Program studi",d.inv_prodi],["NIM",d.inv_nim],["Kontak invitasi",d.inv_pic],["Kode undangan",d.inv_kode]],"Peserta Umum":[["Latar belakang",d.umum_latar]]}[k]||[];
+  const d=collect();
+  let akad=[];
+  if(d.kategori==="Mahasiswa Aktif FIKK UNY")akad=[["Program studi",d.aktif_prodi],["NIM",d.aktif_nim]];
+  else if(d.kategori==="Alumni FIKK UNY")akad=[["Program studi asal",d.alumni_prodi],["Tahun lulus",d.alumni_tahun]];
+  else if(d.inv_jenis==="Mahasiswa")akad=[["Perguruan tinggi",d.inv_pt],["Program studi",d.inv_prodi],["NIM",d.inv_nim],["Kontak invitasi",d.inv_pic],["Kode undangan",d.inv_kode]];
+  else if(d.inv_jenis==="Umum")akad=[["Latar belakang",d.umum_latar]];
   const groups=[
-    ["Data diri",0,[["Nama",d.nama],["Email",d.email],["WhatsApp",d.wa],["Akun World Athletics",d.wa_akun==="Sudah"?d.wa_email:d.wa_akun],["Tempat, tanggal lahir",[d.tempat_lahir,fmtDate(d.tgl_lahir)].filter(Boolean).join(", ")],["Jenis kelamin",d.jk],["Domisili",[d.kota,d.prov].filter(Boolean).join(", ")]]],
-    ["Kategori dan paket",1,[["Kategori",k],...akad,["Paket",d.paket?"Paket "+d.paket:""]]],
-    ["Atletik dan kebutuhan",2,[["Klub/instansi",d.klub],["Pengalaman",d.pengalaman],["Nomor utama",d.spesialisasi],["Nomor lain",d.spes_lain],["Jersey / polo",[d.jersey,d.polo].filter(Boolean).join(" / ")],...(d.paket==="Lengkap"?[["Penginapan",d.penginapan]]:[]),["Dukungan akses",d.akses==="Ya"?d.akses_ket:d.akses]]],
-    ["Dokumen",3,FILES.filter(f=>!f.when||f.when===k).map(f=>[f.label,files[f.id]?files[f.id].name:"Belum diunggah"])]
+    ["Data Diri",0,[["Nama",d.nama],["Email",d.email],["WhatsApp",d.wa],["Akun World Athletics",d.wa_akun==="Sudah"?d.wa_email:d.wa_akun],["Tempat, tanggal lahir",[d.tempat_lahir,fmtDate(d.tgl_lahir)].filter(Boolean).join(", ")],["Jenis kelamin",d.jk],["Domisili",[d.kota,d.prov].filter(Boolean).join(", ")]]],
+    ["Kategori dan Paket",1,[["Kategori",katLabel(d)],...akad,["Paket",d.paket?"Paket "+d.paket:""]]],
+    ["Atletik dan Kebutuhan",2,[["Klub/instansi",d.klub],["Pengalaman",d.pengalaman],["Nomor utama",d.spesialisasi],["Nomor lain",d.spes_lain],["Jersey / polo",[d.jersey,d.polo].filter(Boolean).join(" / ")],...(d.paket==="Lengkap"?[["Penginapan",d.penginapan]]:[]),["Dukungan akses",d.akses==="Ya"?d.akses_ket:d.akses]]],
+    ["Dokumen",3,FILES.filter(fileShown).map(f=>[f.label,files[f.id]?files[f.id].name:"Belum diunggah"])]
   ];
-  $("#review").innerHTML=groups.map(([t,i,r])=>`<div class="rv"><h3>${t}<button type="button" data-go="${i}">Ubah</button></h3><dl>${r.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b||"-")}</dd>`).join("")}</dl></div>`).join("");
+  const italic={"Email":"<em>Email</em>","Jersey / polo":"<em>Jersey</em> / <em>polo</em>"};
+  $("#review").innerHTML=groups.map(([t,i,r])=>`<div class="rv"><h3>${t}<button type="button" data-go="${i}">Ubah</button></h3><dl>${r.map(([a,b])=>`<dt>${italic[a]||esc(a)}</dt><dd>${esc(b||"-")}</dd>`).join("")}</dl></div>`).join("");
 }
 function readAsDataURL(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(file)})}
 function shrink(file,max){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.85))}catch(e){rej(e)}finally{URL.revokeObjectURL(u)}};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("Gambar tidak terbaca"))};im.src=u})}
@@ -404,7 +444,7 @@ async function setFile(id,file){
   const isImg=/^image\/(jpeg|png)$/.test(file.type),isPdf=file.type==="application/pdf";
   const fail=m=>{er.textContent=m;box.classList.add("bad")};
   if(f.img&&!isImg)return fail("Pas foto harus JPG atau PNG.");
-  if(!isImg&&!isPdf)return fail("Format harus JPG, PNG atau PDF.");
+  if(!isImg&&!isPdf)return fail("Format harus JPG, PNG, atau PDF.");
   if(isPdf&&file.size>5*1024*1024)return fail("PDF lebih dari 5 MB. Perkecil dulu, lalu unggah ulang.");
   if(isImg&&file.size>15*1024*1024)return fail("Foto lebih dari 15 MB.");
   try{
@@ -416,6 +456,7 @@ async function setFile(id,file){
     if(isImg){const im=document.createElement("img");im.src=data;im.alt="";th.appendChild(im)}else th.textContent="PDF";
     const nm=$("#nm-"+id);nm.textContent=file.name;const sm=document.createElement("small");sm.textContent=kb+" KB siap dikirim · klik Pilih untuk mengganti";nm.appendChild(sm);
     $("#drop-"+id).classList.add("has");
+    refresh();
   }catch(e){fail("Berkas gagal dibaca. Coba berkas lain.")}
 }
 FILES.forEach(f=>{
@@ -425,11 +466,11 @@ FILES.forEach(f=>{
   dr.addEventListener("drop",e=>{e.preventDefault();const x=e.dataTransfer.files[0];if(x)setFile(f.id,x)});
 });
 
-function setBusy(on,txt,pct){busy=on;$("#next").disabled=on;$("#back").disabled=on;$("#prog").classList.toggle("on",on);if(txt)$("#progText").textContent=txt;$("#progBar").style.width=(pct||0)+"%"}
+function setBusy(on,txt,pct){busy=on;$("#back").disabled=on;$("#next").classList.toggle("busy",on);$("#prog").classList.toggle("on",on);if(txt)$("#progText").textContent=txt;$("#progBar").style.width=(pct||0)+"%";refresh()}
 function showFail(m){const el=$("#fail");el.textContent=m;el.classList.toggle("on",!!m)}
 function finish(res,d){
   $("#code").textContent=res.id;
-  const items=[["Nama",d.nama],["Kategori",d.kategori],["Paket","Paket "+d.paket],["WhatsApp",d.wa]];
+  const items=[["Nama",d.nama],["Kategori",katLabel(d)],["Paket","Paket "+d.paket],["WhatsApp",d.wa]];
   $("#tb").innerHTML=items.map(([a,b])=>`<div><small>${esc(a)}</small>${esc(b)}</div>`).join("");
   form.style.display="none";$("#done").classList.add("on");
   document.querySelectorAll(".st").forEach(b=>{b.classList.remove("is-on");b.classList.add("is-done");b.disabled=true});
@@ -438,10 +479,9 @@ function finish(res,d){
   $(".top").scrollIntoView({behavior:"smooth"});
 }
 function submit(){
-  if(busy)return;showFail("");
+  if(busy||missing(cur).length)return;showFail("");
   const d=collect();
-  const k=d.kategori;
-  const up=FILES.filter(f=>!f.when||f.when===k).map(f=>({slot:f.id,name:files[f.id].name,mime:files[f.id].mime,data:files[f.id].data}));
+  const up=FILES.filter(fileShown).map(f=>({slot:f.id,name:files[f.id].name,mime:files[f.id].mime,data:files[f.id].data}));
   const total=up.reduce((a,f)=>a+f.data.length,0);
   if(total>40*1024*1024)return showFail("Total berkas terlalu besar. Perkecil PDF lalu coba lagi.");
   setBusy(true,"Mengirim data dan dokumen… jangan tutup halaman ini.",35);
@@ -454,14 +494,15 @@ function submit(){
   else setTimeout(()=>done({ok:true,id:"CECS27-"+String(Math.floor(1+Math.random()*50)).padStart(4,"0")}),1400);
 }
 
-$("#next").addEventListener("click",()=>{if(!check(cur))return;if(cur<STEPS.length-1)show(cur+1,true);else submit()});
-$("#back").addEventListener("click",()=>{if(cur>0)show(cur-1,true)});
-$("#steps").addEventListener("click",e=>{const b=e.target.closest(".st");if(!b||b.disabled||busy)return;const i=+b.dataset.i;if(i>cur&&!check(cur))return;show(i)});
+$("#next").addEventListener("click",()=>{if(missing(cur).length){showMissing();return}if(cur<STEPS.length-1)show(cur+1,true);else submit()});
+$("#back").addEventListener("click",()=>{if(cur>0&&!busy)show(cur-1,true)});
+$("#steps").addEventListener("click",e=>{const b=e.target.closest(".st");if(!b||b.disabled||busy)return;show(+b.dataset.i)});
 $("#review").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)show(+b.dataset.go,true)});
-form.addEventListener("input",e=>{const f=e.target.closest(".f");if(f)f.classList.remove("bad");sync();save()});
-form.addEventListener("change",()=>{sync();save()});
+form.addEventListener("input",e=>{const f=e.target.closest(".f");if(f&&f.classList.contains("bad"))mark(f);sync();save()});
+form.addEventListener("change",e=>{const f=e.target.closest(".f");if(f&&(f.classList.contains("bad")||e.target.type==="radio"||e.target.type==="checkbox"))mark(f);sync();save()});
+form.addEventListener("focusout",e=>{const f=e.target.closest(".f");if(f&&e.target.matches("input:not([type=radio]):not([type=checkbox]):not([type=file]),select,textarea")&&e.target.value.trim())mark(f)});
 form.addEventListener("submit",e=>e.preventDefault());
-$("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("#code").textContent);$("#copy").textContent="Tersalin"}catch(e){$("#copy").textContent="Salin manual"}});
+$("#copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("#code").textContent);$("#copy").textContent="Tersalin"}catch(e){$("#copy").textContent="Salin Manual"}});
 restore();
 }
 </script>

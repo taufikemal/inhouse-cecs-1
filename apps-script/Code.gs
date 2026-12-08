@@ -24,7 +24,10 @@ const CONFIG = {
   PAGE_TITLE: 'Registrasi — World Athletics CECS Level I Yogyakarta 2027 | IHSR'
 };
 
-const KATEGORI = ['Mahasiswa Aktif FIKK UNY', 'Alumni FIKK UNY', 'Mahasiswa Invitasi (Kampus Lain)', 'Peserta Umum'];
+// Pilihan di form → kategori tarif (sama dengan TARIF_INTERNAL).
+// Invitasi dipecah: Mahasiswa → Mahasiswa Invitasi (Kampus Lain), Umum → Peserta Umum.
+const KATEGORI_FORM = ['Mahasiswa Aktif FIKK UNY', 'Alumni FIKK UNY', 'Invitasi'];
+const INVITASI_KE_TARIF = { Mahasiswa: 'Mahasiswa Invitasi (Kampus Lain)', Umum: 'Peserta Umum' };
 const PAKET = ['Mandiri', 'Lengkap'];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
 
@@ -44,6 +47,7 @@ const COLUMNS = [
   ['kota', 'KOTA/KABUPATEN DOMISILI'],
   ['prov', 'PROVINSI DOMISILI'],
   ['kategori', 'KATEGORI KEPESERTAAN'],
+  ['inv_jenis', 'JENIS INVITASI (Mahasiswa/Umum)'],
   ['paket', 'PILIHAN PAKET'],
   ['_tarifkey', 'KUNCI TARIF (Kategori|Paket)'],
   ['aktif_prodi', 'Program studi di UNY (mahasiswa aktif)'],
@@ -55,7 +59,7 @@ const COLUMNS = [
   ['inv_nim', 'NIM/nomor mahasiswa (invitasi)'],
   ['inv_pic', 'Dosen/koordinator/kontak yang menyampaikan invitasi'],
   ['inv_kode', 'Kode undangan (jika diberikan panitia)'],
-  ['umum_latar', 'LATAR BELAKANG UTAMA PESERTA UMUM'],
+  ['umum_latar', 'LATAR BELAKANG (invitasi umum)'],
   ['klub', 'Klub/instansi tempat melatih atau beraktivitas (jika ada)'],
   ['pengalaman', 'Pengalaman sebagai pelatih/atlet'],
   ['spesialisasi', 'Spesialisasi/nomor atletik utama'],
@@ -134,6 +138,13 @@ function getSheet_() {
       .requireValueInList(['Menunggu verifikasi', 'Perlu perbaikan berkas', 'Terverifikasi', 'Invoice terkirim', 'DP diterima', 'Lunas', 'Dibatalkan'], true)
       .setAllowInvalid(false).build();
     sheet.getRange(2, 3, sheet.getMaxRows() - 1, 1).setDataValidation(status);
+  } else if (sheet.getLastRow() <= 1) {
+    // Tab sudah ada tapi belum berisi data: samakan judul kolom dengan versi kode terbaru.
+    const headers = COLUMNS.map(c => c[1]);
+    if (sheet.getMaxColumns() < headers.length) sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
+    sheet.getRange(1, 1, 1, sheet.getMaxColumns()).clearContent();
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers])
+      .setFontWeight('bold').setBackground('#0B2E6B').setFontColor('#ffffff').setWrap(true).setVerticalAlignment('middle');
   }
   return sheet;
 }
@@ -245,7 +256,11 @@ function validate_(r) {
     need('kota', 'Kota/kabupaten');
     need('prov', 'Provinsi');
 
-    oneOf('kategori', KATEGORI, 'Kategori kepesertaan');
+    oneOf('kategori', KATEGORI_FORM, 'Kategori kepesertaan');
+    if (d.kategori === 'Invitasi') {
+      if (!INVITASI_KE_TARIF[d.inv_jenis]) throw new Error('Jenis invitasi tidak valid.');
+      d.kategori = INVITASI_KE_TARIF[d.inv_jenis];
+    } else d.inv_jenis = '';
     oneOf('paket', PAKET, 'Paket');
     if (d.kategori === 'Mahasiswa Aktif FIKK UNY' && d.paket !== 'Mandiri') throw new Error('Mahasiswa aktif FIKK UNY hanya dapat memilih Paket Mandiri.');
     const keep = {
@@ -273,7 +288,7 @@ function validate_(r) {
     if (d.akses === 'Ya') need('akses_ket', 'Keterangan dukungan akses'); else d.akses_ket = '';
 
     ['ok_data', 'ok_ketentuan', 'ok_privasi', 'ok_cecs', 'ok_komitmen'].forEach(k => { if (d[k] !== 'Ya') throw new Error('Seluruh pernyataan peserta wajib disetujui.'); });
-    oneOf('publikasi', ['Bersedia', 'Tidak bersedia'], 'Persetujuan publikasi');
+    d.publikasi = (d.publikasi === 'Ya' || d.publikasi === 'Bersedia') ? 'Bersedia' : 'Tidak bersedia'; // opsional
     return { data: d };
   } catch (e) {
     return { error: e.message };
@@ -290,17 +305,17 @@ function notify_(id, d) {
         '<div style="font-family:Arial,sans-serif;color:#0a1528;max-width:560px">' +
         '<div style="background:#0B2E6B;color:#fff;padding:20px 24px;border-radius:10px 10px 0 0">' +
         '<div style="font-size:12px;letter-spacing:2px;color:#80bcff;font-weight:bold">IN HOUSE SPORTS RESEARCH</div>' +
-        '<div style="font-size:22px;font-weight:bold;margin-top:6px">Registrasi diterima</div></div>' +
+        '<div style="font-size:22px;font-weight:bold;margin-top:6px">Registrasi Diterima</div></div>' +
         '<div style="border:1px solid #dbe5ef;border-top:0;padding:20px 24px;border-radius:0 0 10px 10px">' +
         '<p>Halo ' + h(d.nama) + ',</p>' +
         '<p>Terima kasih telah mendaftar <b>World Athletics CECS Level I Yogyakarta 2027</b>.</p>' +
         '<p style="font-size:13px;color:#5c6c82;margin:0">Nomor registrasi</p>' +
         '<p style="font-size:26px;font-weight:bold;color:#1E7BFF;margin:2px 0 14px">' + h(id) + '</p>' +
-        '<p style="margin:0">Kategori: ' + h(d.kategori) + '<br>Paket: ' + h(d.paket) + '</p>' +
+        '<p style="margin:0">Kategori: ' + h(d.inv_jenis ? 'Invitasi — ' + d.inv_jenis : d.kategori) + '<br>Paket: ' + h(d.paket) + '</p>' +
         '<p><b>Langkah berikutnya</b><br>1. Panitia memverifikasi kategori dan dokumen.<br>2. Kamu menerima informasi biaya dan invoice.<br>3. Bayar DP 50% lalu konfirmasi pembayaran.<br>4. Pelunasan paling lambat H-2 briefing.</p>' +
         '<p style="font-size:12px;color:#5c6c82">Status resmi kepesertaan berlaku setelah verifikasi panitia dan pembayaran tercatat. Email ini dikirim otomatis.</p>' +
         '</div></div>';
-      const opt = { to: d.email, subject: 'Registrasi diterima — ' + id + ' | CECS Level I 2027', htmlBody: html, name: 'IHSR — CECS Level I 2027' };
+      const opt = { to: d.email, subject: 'Registrasi Diterima — ' + id + ' | CECS Level I 2027', htmlBody: html, name: 'IHSR — CECS Level I 2027' };
       if (CONFIG.REPLY_TO) opt.replyTo = CONFIG.REPLY_TO;
       MailApp.sendEmail(opt);
     }
