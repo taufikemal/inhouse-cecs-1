@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registrasi CECS Level I 2027</title>
-<meta name="claude:search" content="Formulir registrasi peserta bertahap untuk penataran pelatih atletik World Athletics CECS Level I Yogyakarta 2027. Peserta mengisi data diri, memilih kategori (mahasiswa aktif, alumni, atau invitasi mahasiswa/umum) dan paket, latar belakang atletik, mengunggah dokumen, lalu menyetujui pernyataan dan mengirim. Tampilan pita navy dengan garis lintasan dan kartu form putih, mengikuti identitas IN HOUSE SPORTS RESEARCH. Mirip Google Form multi-section.">
+<meta name="claude:search" content="Formulir registrasi peserta bertahap untuk penataran pelatih atletik World Athletics CECS Level I Yogyakarta 2027. Peserta mengisi data diri, memilih kategori (mahasiswa aktif, alumni, invitasi mahasiswa/umum dengan dokumen undangan, atau umum) dan paket, latar belakang atletik, mengunggah dokumen, lalu menyetujui pernyataan dan mengirim. Tampilan pita navy dengan garis lintasan dan kartu form putih, mengikuti identitas IN HOUSE SPORTS RESEARCH. Mirip Google Form multi-section.">
 <!-- Isi dengan URL Web App Apps Script (…/exec). Kosong = mode pratinjau. -->
 <meta name="ihsr-api" content="">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -166,7 +166,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
       <div class="opts col">
         <label><input type="radio" name="kategori" value="Mahasiswa Aktif FIKK UNY" required><span><b>Mahasiswa Aktif FIKK UNY</b><small>Terdaftar aktif di Fakultas Ilmu Keolahragaan dan Kesehatan UNY</small></span></label>
         <label><input type="radio" name="kategori" value="Alumni FIKK UNY"><span><b>Alumni FIKK UNY</b><small>Lulusan FIKK UNY</small></span></label>
-        <label><input type="radio" name="kategori" value="Invitasi"><span><b>Invitasi</b><small>Mahasiswa kampus lain atau peserta umum yang diundang panitia</small></span></label>
+        <label><input type="radio" name="kategori" value="Invitasi"><span><b>Invitasi</b><small>Mahasiswa kampus lain atau peserta umum yang mendapat undangan dari panitia atau dosen</small></span></label>
+        <label><input type="radio" name="kategori" value="Umum"><span><b>Umum</b><small>Pelatih, atlet, guru, atau praktisi yang mendaftar tanpa undangan</small></span></label>
       </div><span class="err">Pilih kategori kepesertaan.</span></div>
 
     <p class="sub full" data-when="kategori=Mahasiswa Aktif FIKK UNY">Data Mahasiswa Aktif</p>
@@ -177,14 +178,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);bo
     <div class="f" data-when="kategori=Alumni FIKK UNY"><label for="alumni_prodi">Program studi asal di UNY <span class="req">*</span></label><input type="text" id="alumni_prodi" name="alumni_prodi" required maxlength="120"><span class="err">Program studi asal wajib diisi.</span></div>
     <div class="f" data-when="kategori=Alumni FIKK UNY"><label for="alumni_tahun">Tahun lulus <span class="req">*</span></label><input type="number" id="alumni_tahun" name="alumni_tahun" required min="1960" max="2026" inputmode="numeric" placeholder="2022"><span class="err">Isi tahun lulus 1960–2026.</span></div>
 
+    <p class="sub full" data-when="kategori=Umum">Data Peserta Umum</p>
     <p class="sub full" data-when="kategori=Invitasi">Data Invitasi</p>
-    <div class="f full" data-when="kategori=Invitasi"><span class="lab">Jenis invitasi <span class="req">*</span></span><div class="opts row2"><label><input type="radio" name="inv_jenis" value="Mahasiswa" required><span><b>Mahasiswa</b><small>Mahasiswa aktif perguruan tinggi lain</small></span></label><label><input type="radio" name="inv_jenis" value="Umum"><span><b>Umum</b><small>Pelatih, atlet, guru, atau praktisi</small></span></label></div><span class="err">Pilih jenis invitasi.</span></div>
-    <div class="f full" data-when="kategori=Invitasi&amp;inv_jenis=Umum"><label for="umum_latar">Latar belakang <span class="req">*</span></label><select id="umum_latar" name="umum_latar" required><option value="">Pilih latar belakang</option><option>Pelatih klub/sekolah/daerah</option><option>Atlet atau mantan atlet</option><option>Guru PJOK</option><option>Pengurus/official olahraga</option><option>Tenaga kesehatan/sport science</option><option>Lainnya</option></select><span class="err">Pilih latar belakang.</span></div>
+    <div class="f full" data-when="kategori=Invitasi"><span class="lab">Jenis invitasi <span class="req">*</span></span><div class="opts row2"><label><input type="radio" name="inv_jenis" value="Mahasiswa" required><span><b>Mahasiswa</b><small>Mahasiswa aktif perguruan tinggi lain</small></span></label><label><input type="radio" name="inv_jenis" value="Umum"><span><b>Umum</b><small>Pelatih, atlet, guru, atau praktisi</small></span></label></div><span class="hint">Dokumen undangan/invitasi diunggah di langkah Dokumen.</span><span class="err">Pilih jenis invitasi.</span></div>
+    <div class="f full" data-when="kategori=Umum|kategori=Invitasi&amp;inv_jenis=Umum"><label for="umum_latar">Latar belakang <span class="req">*</span></label><select id="umum_latar" name="umum_latar" required><option value="">Pilih latar belakang</option><option>Pelatih klub/sekolah/daerah</option><option>Atlet atau mantan atlet</option><option>Guru PJOK</option><option>Pengurus/official olahraga</option><option>Tenaga kesehatan/sport science</option><option>Lainnya</option></select><span class="err">Pilih latar belakang.</span></div>
     <div class="f full" data-when="kategori=Invitasi&amp;inv_jenis=Mahasiswa"><label for="inv_pt">Nama perguruan tinggi asal <span class="req">*</span></label><input type="text" id="inv_pt" name="inv_pt" required maxlength="150"><span class="err">Nama perguruan tinggi wajib diisi.</span></div>
     <div class="f" data-when="kategori=Invitasi&amp;inv_jenis=Mahasiswa"><label for="inv_prodi">Program studi/jurusan <span class="req">*</span></label><input type="text" id="inv_prodi" name="inv_prodi" required maxlength="120"><span class="err">Program studi wajib diisi.</span></div>
     <div class="f" data-when="kategori=Invitasi&amp;inv_jenis=Mahasiswa"><label for="inv_nim">NIM/nomor mahasiswa <span class="req">*</span></label><input type="text" id="inv_nim" name="inv_nim" required maxlength="30"><span class="err">NIM wajib diisi.</span></div>
-    <div class="f" data-when="kategori=Invitasi&amp;inv_jenis=Mahasiswa"><label for="inv_pic">Dosen/koordinator yang menyampaikan invitasi <span class="req">*</span></label><input type="text" id="inv_pic" name="inv_pic" required maxlength="150" placeholder="Nama dan kontak"><span class="err">Nama dosen atau kontak wajib diisi.</span></div>
-    <div class="f" data-when="kategori=Invitasi&amp;inv_jenis=Mahasiswa"><label for="inv_kode">Kode undangan</label><input type="text" id="inv_kode" name="inv_kode" maxlength="40"><span class="hint">Isi jika diberikan panitia</span></div>
+    <div class="f full" data-when="kategori=Invitasi&amp;inv_jenis=Mahasiswa"><label for="inv_pic">Dosen/koordinator yang menyampaikan invitasi <span class="req">*</span></label><input type="text" id="inv_pic" name="inv_pic" required maxlength="150" placeholder="Nama dan kontak"><span class="err">Nama dosen atau kontak wajib diisi.</span></div>
 
     <div class="f full" data-when="kategori=*"><span class="lab">Pilihan paket <span class="req">*</span></span>
       <div class="opts row2">
@@ -313,9 +314,10 @@ const FILES=[
   {id:"ktp",label:"Kartu Tanda Penduduk (KTP)",hint:"Foto atau <em>scan</em> yang terbaca"},
   {id:"ktm_uny",label:"Kartu Tanda Mahasiswa Aktif UNY",when:"kategori=Mahasiswa Aktif FIKK UNY"},
   {id:"kartu_alumni",label:"Kartu Alumni UNY atau Ijazah",when:"kategori=Alumni FIKK UNY"},
-  {id:"ktm_inv",label:"Kartu Tanda Mahasiswa Aktif (Kampus Asal)",when:"kategori=Invitasi&inv_jenis=Mahasiswa"}
+  {id:"ktm_inv",label:"Kartu Tanda Mahasiswa Aktif (Kampus Asal)",when:"kategori=Invitasi&inv_jenis=Mahasiswa"},
+  {id:"undangan",label:"Dokumen Undangan/Invitasi",hint:"Surat atau pesan undangan dari panitia/dosen (PDF, JPG, atau PNG)",when:"kategori=Invitasi&inv_jenis=*"}
 ];
-const KEY="ihsr-cecs27-draft-v2";
+const KEY="ihsr-cecs27-draft-v3";
 const $=s=>document.querySelector(s);
 const form=$("#form");
 const gas=!!(window.google&&google.script&&google.script.run);
@@ -330,7 +332,7 @@ document.querySelectorAll("[data-size]").forEach(s=>s.innerHTML='<option value="
 $("#files").innerHTML=FILES.map(f=>`<div class="f full" id="box-${f.id}" ${f.when?`data-when="${f.when}"`:""}><span class="lab">${f.label} <span class="req">*</span></span><div class="drop" id="drop-${f.id}"><div class="th" id="th-${f.id}">${f.img?"FOTO":"BERKAS"}</div><div class="nm" id="nm-${f.id}">Belum ada berkas<small>${f.hint||"JPG, PNG, atau PDF"}</small></div><span class="btn ghost pick" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px">Pilih<input type="file" id="file-${f.id}" accept="${f.img?"image/jpeg,image/png":"image/jpeg,image/png,application/pdf"}" aria-label="${f.label}"></span></div><span class="err" id="er-${f.id}">Unggah berkas ini.</span></div>`).join("");
 
 const val=n=>{const els=form.querySelectorAll(`[name="${n}"]`);if(!els.length)return"";if(els[0].type==="radio")return form.querySelector(`[name="${n}"]:checked`)?.value||"";if(els[0].type==="checkbox")return els[0].checked?"Ya":"";return els[0].value.trim()};
-const cond=w=>w.split("&").every(c=>{const [k,v]=c.split("=");const x=val(k);return v==="*"?!!x:x===v});
+const cond=w=>w.split("|").some(alt=>alt.split("&").every(c=>{const [k,v]=c.split("=");const x=val(k);return v==="*"?!!x:x===v}));
 const shown=el=>!el.dataset.when||cond(el.dataset.when);
 const fileShown=f=>!f.when||cond(f.when);
 
@@ -426,8 +428,8 @@ function drawReview(){
   let akad=[];
   if(d.kategori==="Mahasiswa Aktif FIKK UNY")akad=[["Program studi",d.aktif_prodi],["NIM",d.aktif_nim]];
   else if(d.kategori==="Alumni FIKK UNY")akad=[["Program studi asal",d.alumni_prodi],["Tahun lulus",d.alumni_tahun]];
-  else if(d.inv_jenis==="Mahasiswa")akad=[["Perguruan tinggi",d.inv_pt],["Program studi",d.inv_prodi],["NIM",d.inv_nim],["Kontak invitasi",d.inv_pic],["Kode undangan",d.inv_kode]];
-  else if(d.inv_jenis==="Umum")akad=[["Latar belakang",d.umum_latar]];
+  else if(d.kategori==="Invitasi"&&d.inv_jenis==="Mahasiswa")akad=[["Perguruan tinggi",d.inv_pt],["Program studi",d.inv_prodi],["NIM",d.inv_nim],["Kontak invitasi",d.inv_pic]];
+  else if(d.kategori==="Umum"||d.inv_jenis==="Umum")akad=[["Latar belakang",d.umum_latar]];
   const groups=[
     ["Data Diri",0,[["Nama",d.nama],["Email",d.email],["WhatsApp",d.wa],["Akun World Athletics",d.wa_akun==="Sudah"?d.wa_email:d.wa_akun],["Tempat, tanggal lahir",[d.tempat_lahir,fmtDate(d.tgl_lahir)].filter(Boolean).join(", ")],["Jenis kelamin",d.jk],["Domisili",[d.kota,d.prov].filter(Boolean).join(", ")]]],
     ["Kategori dan Paket",1,[["Kategori",katLabel(d)],...akad,["Paket",d.paket?"Paket "+d.paket:""]]],

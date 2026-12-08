@@ -26,7 +26,8 @@ const CONFIG = {
 
 // Pilihan di form → kategori tarif (sama dengan TARIF_INTERNAL).
 // Invitasi dipecah: Mahasiswa → Mahasiswa Invitasi (Kampus Lain), Umum → Peserta Umum.
-const KATEGORI_FORM = ['Mahasiswa Aktif FIKK UNY', 'Alumni FIKK UNY', 'Invitasi'];
+// Kategori "Umum" (mendaftar tanpa undangan) juga → Peserta Umum; bedanya terlihat di kolom JENIS INVITASI (kosong).
+const KATEGORI_FORM = ['Mahasiswa Aktif FIKK UNY', 'Alumni FIKK UNY', 'Invitasi', 'Umum'];
 const INVITASI_KE_TARIF = { Mahasiswa: 'Mahasiswa Invitasi (Kampus Lain)', Umum: 'Peserta Umum' };
 const PAKET = ['Mandiri', 'Lengkap'];
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
@@ -47,7 +48,7 @@ const COLUMNS = [
   ['kota', 'KOTA/KABUPATEN DOMISILI'],
   ['prov', 'PROVINSI DOMISILI'],
   ['kategori', 'KATEGORI KEPESERTAAN'],
-  ['inv_jenis', 'JENIS INVITASI (Mahasiswa/Umum)'],
+  ['inv_jenis', 'JENIS INVITASI (Mahasiswa/Umum; kosong = bukan invitasi)'],
   ['paket', 'PILIHAN PAKET'],
   ['_tarifkey', 'KUNCI TARIF (Kategori|Paket)'],
   ['aktif_prodi', 'Program studi di UNY (mahasiswa aktif)'],
@@ -58,8 +59,7 @@ const COLUMNS = [
   ['inv_prodi', 'Program studi/jurusan (invitasi)'],
   ['inv_nim', 'NIM/nomor mahasiswa (invitasi)'],
   ['inv_pic', 'Dosen/koordinator/kontak yang menyampaikan invitasi'],
-  ['inv_kode', 'Kode undangan (jika diberikan panitia)'],
-  ['umum_latar', 'LATAR BELAKANG (invitasi umum)'],
+  ['umum_latar', 'LATAR BELAKANG (peserta umum)'],
   ['klub', 'Klub/instansi tempat melatih atau beraktivitas (jika ada)'],
   ['pengalaman', 'Pengalaman sebagai pelatih/atlet'],
   ['spesialisasi', 'Spesialisasi/nomor atletik utama'],
@@ -80,16 +80,18 @@ const COLUMNS = [
   ['f_ktm_uny', 'FOTO KARTU TANDA MAHASISWA AKTIF UNY'],
   ['f_kartu_alumni', 'FOTO KARTU TANDA ALUMNI MAHASISWA UNY'],
   ['f_ktm_inv', 'FOTO KARTU TANDA MAHASISWA AKTIF'],
+  ['f_undangan', 'DOKUMEN UNDANGAN/INVITASI'],
   ['_folder', 'FOLDER DOKUMEN PESERTA'],
   ['_catatan', 'CATATAN ADMIN']
 ];
 
 const FILE_SLOTS = {
-  pasfoto: { label: 'PASFOTO', name: 'pas foto', always: true },
-  ktp: { label: 'KTP', name: 'KTP', always: true },
-  ktm_uny: { label: 'KTM-UNY', name: 'KTM UNY', kategori: 'Mahasiswa Aktif FIKK UNY' },
-  kartu_alumni: { label: 'KARTU-ALUMNI', name: 'kartu alumni', kategori: 'Alumni FIKK UNY' },
-  ktm_inv: { label: 'KTM-KAMPUS', name: 'KTM kampus asal', kategori: 'Mahasiswa Invitasi (Kampus Lain)' }
+  pasfoto: { label: 'PASFOTO', name: 'pas foto', need: d => true },
+  ktp: { label: 'KTP', name: 'KTP', need: d => true },
+  ktm_uny: { label: 'KTM-UNY', name: 'KTM UNY', need: d => d.kategori === 'Mahasiswa Aktif FIKK UNY' },
+  kartu_alumni: { label: 'KARTU-ALUMNI', name: 'kartu alumni', need: d => d.kategori === 'Alumni FIKK UNY' },
+  ktm_inv: { label: 'KTM-KAMPUS', name: 'KTM kampus asal', need: d => d.inv_jenis === 'Mahasiswa' },
+  undangan: { label: 'UNDANGAN', name: 'undangan/invitasi', need: d => !!d.inv_jenis }
 };
 
 /* ---------- Web app ---------- */
@@ -163,7 +165,7 @@ function submitRegistration(payload) {
     const d = v.data;
 
     const files = Array.isArray(payload.files) ? payload.files : [];
-    const needed = Object.keys(FILE_SLOTS).filter(k => FILE_SLOTS[k].always || FILE_SLOTS[k].kategori === d.kategori);
+    const needed = Object.keys(FILE_SLOTS).filter(k => FILE_SLOTS[k].need(d));
     const bySlot = {};
     files.forEach(f => { if (f && FILE_SLOTS[f.slot]) bySlot[f.slot] = f; });
     for (const slot of needed) {
@@ -260,13 +262,16 @@ function validate_(r) {
     if (d.kategori === 'Invitasi') {
       if (!INVITASI_KE_TARIF[d.inv_jenis]) throw new Error('Jenis invitasi tidak valid.');
       d.kategori = INVITASI_KE_TARIF[d.inv_jenis];
-    } else d.inv_jenis = '';
+    } else {
+      d.inv_jenis = '';
+      if (d.kategori === 'Umum') d.kategori = 'Peserta Umum';
+    }
     oneOf('paket', PAKET, 'Paket');
     if (d.kategori === 'Mahasiswa Aktif FIKK UNY' && d.paket !== 'Mandiri') throw new Error('Mahasiswa aktif FIKK UNY hanya dapat memilih Paket Mandiri.');
     const keep = {
       'Mahasiswa Aktif FIKK UNY': ['aktif_prodi', 'aktif_nim'],
       'Alumni FIKK UNY': ['alumni_prodi', 'alumni_tahun'],
-      'Mahasiswa Invitasi (Kampus Lain)': ['inv_pt', 'inv_prodi', 'inv_nim', 'inv_pic', 'inv_kode'],
+      'Mahasiswa Invitasi (Kampus Lain)': ['inv_pt', 'inv_prodi', 'inv_nim', 'inv_pic'],
       'Peserta Umum': ['umum_latar']
     };
     Object.keys(keep).forEach(k => { if (k !== d.kategori) keep[k].forEach(f => d[f] = ''); });
@@ -311,7 +316,7 @@ function notify_(id, d) {
         '<p>Terima kasih telah mendaftar <b>World Athletics CECS Level I Yogyakarta 2027</b>.</p>' +
         '<p style="font-size:13px;color:#5c6c82;margin:0">Nomor registrasi</p>' +
         '<p style="font-size:26px;font-weight:bold;color:#1E7BFF;margin:2px 0 14px">' + h(id) + '</p>' +
-        '<p style="margin:0">Kategori: ' + h(d.inv_jenis ? 'Invitasi — ' + d.inv_jenis : d.kategori) + '<br>Paket: ' + h(d.paket) + '</p>' +
+        '<p style="margin:0">Kategori: ' + h(d.inv_jenis ? 'Invitasi — ' + d.inv_jenis : (d.kategori === 'Peserta Umum' ? 'Umum' : d.kategori)) + '<br>Paket: ' + h(d.paket) + '</p>' +
         '<p><b>Langkah berikutnya</b><br>1. Panitia memverifikasi kategori dan dokumen.<br>2. Kamu menerima informasi biaya dan invoice.<br>3. Bayar DP 50% lalu konfirmasi pembayaran.<br>4. Pelunasan paling lambat H-2 briefing.</p>' +
         '<p style="font-size:12px;color:#5c6c82">Status resmi kepesertaan berlaku setelah verifikasi panitia dan pembayaran tercatat. Email ini dikirim otomatis.</p>' +
         '</div></div>';

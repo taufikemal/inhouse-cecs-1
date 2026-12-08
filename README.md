@@ -44,6 +44,6 @@ Setiap kali `Code.gs` diubah: **Terapkan → Kelola deployment → Edit → Vers
 | `ADMIN_EMAIL` | notifikasi ke admin tiap registrasi baru |
 | `BLOCK_DUPLICATE_EMAIL` | tolak email yang sudah terdaftar |
 
-Kategori di form: Mahasiswa Aktif FIKK UNY, Alumni FIKK UNY, dan Invitasi (Mahasiswa/Umum). Di sheet, Invitasi–Mahasiswa dicatat sebagai `Mahasiswa Invitasi (Kampus Lain)` dan Invitasi–Umum sebagai `Peserta Umum`, mengikuti TARIF_INTERNAL; jenisnya ada di kolom `JENIS INVITASI`.
+Kategori di form: Mahasiswa Aktif FIKK UNY, Alumni FIKK UNY, Invitasi (Mahasiswa/Umum), dan Umum. Di sheet, Invitasi–Mahasiswa dicatat sebagai `Mahasiswa Invitasi (Kampus Lain)`, sedangkan Invitasi–Umum dan Umum sebagai `Peserta Umum`, mengikuti TARIF_INTERNAL. Kolom `JENIS INVITASI` membedakannya (kosong = Umum tanpa undangan). Peserta invitasi wajib mengunggah dokumen undangan.
 
 Tarif tidak ditampilkan di form; tarif tetap dikelola di tab `TARIF_INTERNAL`. Kolom `KUNCI TARIF (Kategori|Paket)` di REGISTRASI_WEB memakai format yang sama dengan kunci di tab tersebut.
