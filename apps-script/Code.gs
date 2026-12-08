@@ -292,8 +292,8 @@ function validate_(r) {
     oneOf('akses', ['Tidak', 'Ya'], 'Dukungan akses');
     if (d.akses === 'Ya') need('akses_ket', 'Keterangan dukungan akses'); else d.akses_ket = '';
 
-    ['ok_data', 'ok_ketentuan', 'ok_privasi', 'ok_cecs', 'ok_komitmen'].forEach(k => { if (d[k] !== 'Ya') throw new Error('Seluruh pernyataan peserta wajib disetujui.'); });
-    d.publikasi = (d.publikasi === 'Ya' || d.publikasi === 'Bersedia') ? 'Bersedia' : 'Tidak bersedia'; // opsional
+    ['ok_data', 'ok_ketentuan', 'ok_privasi', 'ok_cecs', 'ok_komitmen', 'publikasi'].forEach(k => { if (d[k] !== 'Ya' && d[k] !== 'Bersedia') throw new Error('Seluruh pernyataan peserta wajib disetujui.'); });
+    d.publikasi = 'Bersedia';
     return { data: d };
   } catch (e) {
     return { error: e.message };
