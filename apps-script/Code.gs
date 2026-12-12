@@ -14,7 +14,7 @@
  * Setelah menempel kode ini: jalankan setup() sekali, lalu Terapkan → Kelola deployment → Edit → Versi baru.
  */
 
-const CODE_VERSION = '2026-12-12f';
+const CODE_VERSION = '2026-12-12g';
 const CONFIG = {
   SPREADSHEET_ID: '1VzZRQ_W5zF2qE6ckMYFIgYfSF5TCdjWoe9z4SIp2MGA',
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // dokumen registrasi (subfolder per peserta)
@@ -41,7 +41,7 @@ const CONFIG = {
   // Cuplikan inbox kosong memakai karakter tak terlihat — teknik yang juga dipakai spam, sehingga
   // menaikkan risiko masuk folder Spam. Biarkan false kecuali email sudah konsisten masuk Inbox.
   BLANK_PREVIEW: false,
-  SHOW_BANK_LOGO: false,      // logo BRI di kartu rekening — uji 12 Des: desain + logo bank masuk Spam, tanpa gambar masuk Inbox
+  SHOW_BANK_LOGO: true,       // logo BRI di kartu rekening (desain awal). Uji 12 Des: false + EMAIL_LOGO false lebih aman dari Spam
   EMAIL_MODE: 'html',         // 'html' = desain lengkap; 'ringan' = HTML sederhana (judul tebal, tautan); 'teks' = teks biasa
   EMAIL_LOGO: true,           // logo IHSR di atas email ('html' dan 'ringan')
   TEST_EMAIL: '',             // alamat penerima untuk tesPengirimanEmail() — pakai alamat yang BUKAN akun pengirim
