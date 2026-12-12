@@ -14,6 +14,7 @@
  * Setelah menempel kode ini: jalankan setup() sekali, lalu Terapkan → Kelola deployment → Edit → Versi baru.
  */
 
+const CODE_VERSION = '2026-12-12c';
 const CONFIG = {
   SPREADSHEET_ID: '1VzZRQ_W5zF2qE6ckMYFIgYfSF5TCdjWoe9z4SIp2MGA',
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // dokumen registrasi (subfolder per peserta)
@@ -37,6 +38,10 @@ const CONFIG = {
   ADMIN_EMAIL: '',            // isi jika admin ingin notifikasi registrasi & bukti bayar baru
   REPLY_TO: '',               // alamat balasan email peserta (kosong = akun pemilik script)
   SENDER_NAME: 'In House Sports Research', // nama pengirim (polos, sama dengan merek → lebih dipercaya filter spam)
+  // Cuplikan inbox kosong memakai karakter tak terlihat — teknik yang juga dipakai spam, sehingga
+  // menaikkan risiko masuk folder Spam. Biarkan false kecuali email sudah konsisten masuk Inbox.
+  BLANK_PREVIEW: false,
+  SHOW_BANK_LOGO: true,       // logo BRI di kartu rekening; ubah ke false bila email pembayaran tetap masuk Spam
   BLOCK_DUPLICATE_EMAIL: true,
   MAX_FILE_BYTES: 6 * 1024 * 1024,
   PAGE_TITLE: 'Registrasi — World Athletics CECS Level I Yogyakarta 2027 | IHSR'
@@ -120,6 +125,7 @@ const PAY_COLUMNS = ['Cap waktu', 'ID Registrasi', 'Nama peserta', 'Tahap', 'Nom
 function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'info') return json_(paymentInfo_(p));
+  if (p.action === 'version') return json_({ ok: true, version: CODE_VERSION });
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(CONFIG.PAGE_TITLE)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
@@ -771,7 +777,7 @@ function layout_(o) {
   const tones = { ok: ['#e7f7ee', '#0b7a4b'], bad: ['#fdecea', '#b3261e'], warn: ['#fff4d6', '#8a5a00'], info: ['#e7f2ff', '#1661b7'] };
   const t = tones[o.pill[1]] || tones.info;
   // Preheader sengaja dikosongkan: inbox hanya menampilkan subjek, tanpa cuplikan isi.
-  return BLANK_PREHEADER +
+  return preheader_() +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3f9;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#0a1528"><tr><td align="center">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;border:1px solid #dbe5ef;overflow:hidden">' +
     '<tr><td style="height:6px;background:#0B2E6B;background-image:linear-gradient(90deg,#061a38,#0B2E6B 45%,#1E7BFF);font-size:0;line-height:0">&nbsp;</td></tr>' +
@@ -785,7 +791,7 @@ function layout_(o) {
     o.blocks.filter(Boolean).map(b => '<tr><td style="padding:12px 32px 0">' + b + '</td></tr>').join('') +
     '<tr><td style="padding:26px 32px 28px"><div style="border-top:1px solid #e5ebf4;padding-top:18px;font-size:12px;line-height:1.6;color:#5c6c82;text-align:center">' +
     '<b style="color:#0B2E6B;letter-spacing:1px">IN HOUSE SPORTS RESEARCH</b><br>' + CONFIG.EVENT_NAME + ' · ' + CONFIG.EVENT_DATE + '<br>' +
-    'Email ini dikirim otomatis oleh sistem registrasi IHSR. Balas email ini jika ada pertanyaan.</div></td></tr>' +
+    'Kamu menerima email ini karena mendaftar ' + CONFIG.EVENT_NAME + '.<br>Balas email ini jika ada pertanyaan.</div></td></tr>' +
     '</table></td></tr></table>';
 }
 
@@ -802,8 +808,8 @@ function bank_(id) {
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0B2E6B;background-image:linear-gradient(120deg,#061a38,#0B2E6B 55%,#1E7BFF);border-radius:12px;color:#ffffff">' +
     '<tr><td style="padding:16px 18px;font-size:12px;color:#a9c7ea">Transfer ke rekening resmi IHSR</td></tr>' +
     '<tr><td style="padding:0 18px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
-    '<td style="background:#ffffff;border-radius:8px;padding:4px;line-height:0"><img src="cid:brilogo" width="28" height="28" alt="BRI" style="display:block;width:28px;height:28px;border:0"></td>' +
-    '<td style="padding-left:10px;font-size:14px;color:#ffffff;font-weight:bold">' + h_(b.nama) + '</td></tr></table></td></tr>' +
+    (CONFIG.SHOW_BANK_LOGO ? '<td style="background:#ffffff;border-radius:8px;padding:4px;line-height:0"><img src="cid:brilogo" width="28" height="28" alt="BRI" style="display:block;width:28px;height:28px;border:0"></td>' : '') +
+    '<td style="padding-left:' + (CONFIG.SHOW_BANK_LOGO ? 10 : 0) + 'px;font-size:14px;color:#ffffff;font-weight:bold">' + h_(b.nama) + '</td></tr></table></td></tr>' +
     '<tr><td style="padding:8px 18px 0;font-size:26px;font-weight:bold;letter-spacing:1px;color:#ffffff">' + h_(b.norek) + '</td></tr>' +
     '<tr><td style="padding:2px 18px 14px;font-size:14px;color:#ffffff">a.n. ' + h_(b.atasNama) + '</td></tr>' +
     '<tr><td style="padding:10px 18px 14px;font-size:12px;color:#cfe5ff;border-top:1px solid rgba(255,255,255,.18)">Tulis <b style="color:#fff">' + h_(id) + '</b> di berita transfer agar mudah dicocokkan.</td></tr></table>';
@@ -812,7 +818,7 @@ function bank_(id) {
 function button_(label, url) {
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:6px 0 2px">' +
     '<a href="' + h_(url) + '" style="display:inline-block;background:#1E7BFF;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:14px 28px;border-radius:10px">' + label + '</a>' +
-    '<div style="font-size:11px;color:#8494a8;margin-top:8px">Tombol tidak berfungsi? Salin tautan ini: <span style="word-break:break-all">' + h_(url) + '</span></div></td></tr></table>';
+    '</td></tr></table>';
 }
 
 function note_(title, text, tone) {
@@ -979,10 +985,10 @@ function uniqueName_(folder, base, ext) {
 }
 /* ---- Pengiriman email: versi HTML + teks biasa, logo ditempel (inline), tanpa preheader ---- */
 
-// Spasi tak terlihat untuk mengisi cuplikan inbox, sehingga yang terlihat hanya subjek.
-const BLANK_PREHEADER = '<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all">' +
-  new Array(120).join('&#847;&zwnj;&nbsp;') + '</div>';
-const BLANK_TEXT = new Array(80).join('\u034F\u200C\u00A0');
+// Hanya dipakai bila CONFIG.BLANK_PREVIEW = true (lihat catatan risiko spam di CONFIG).
+function preheader_() {
+  return CONFIG.BLANK_PREVIEW ? '<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">' + new Array(90).join('&nbsp;&zwnj;') + '</div>' : '';
+}
 
 function sendMail_(to, subject, html) {
   const doc = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + h_(subject) + '</title></head>' +
@@ -990,7 +996,7 @@ function sendMail_(to, subject, html) {
   const opt = {
     to: to, subject: subject, name: CONFIG.SENDER_NAME,
     htmlBody: doc,
-    body: BLANK_TEXT + '\n' + htmlToText_(html), // versi teks biasa: email tanpa versi teks lebih mudah masuk spam
+    body: htmlToText_(html), // versi teks biasa: email tanpa versi teks lebih mudah masuk spam
     inlineImages: inlineImagesFor_(html)
   };
   if (CONFIG.REPLY_TO) opt.replyTo = CONFIG.REPLY_TO;
