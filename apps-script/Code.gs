@@ -14,7 +14,7 @@
  * Setelah menempel kode ini: jalankan setup() sekali, lalu Terapkan → Kelola deployment → Edit → Versi baru.
  */
 
-const CODE_VERSION = '2026-12-12c';
+const CODE_VERSION = '2026-12-12d';
 const CONFIG = {
   SPREADSHEET_ID: '1VzZRQ_W5zF2qE6ckMYFIgYfSF5TCdjWoe9z4SIp2MGA',
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // dokumen registrasi (subfolder per peserta)
@@ -42,6 +42,8 @@ const CONFIG = {
   // menaikkan risiko masuk folder Spam. Biarkan false kecuali email sudah konsisten masuk Inbox.
   BLANK_PREVIEW: false,
   SHOW_BANK_LOGO: true,       // logo BRI di kartu rekening; ubah ke false bila email pembayaran tetap masuk Spam
+  EMAIL_MODE: 'html',         // 'html' = desain lengkap; 'teks' = teks biasa tanpa desain/gambar (paling mirip email pribadi)
+  TEST_EMAIL: '',             // alamat penerima untuk tesPengirimanEmail() — pakai alamat yang BUKAN akun pengirim
   BLOCK_DUPLICATE_EMAIL: true,
   MAX_FILE_BYTES: 6 * 1024 * 1024,
   PAGE_TITLE: 'Registrasi — World Athletics CECS Level I Yogyakarta 2027 | IHSR'
@@ -991,6 +993,12 @@ function preheader_() {
 }
 
 function sendMail_(to, subject, html) {
+  if (CONFIG.EMAIL_MODE === 'teks') {
+    const t = { to: to, subject: subject, name: CONFIG.SENDER_NAME, body: htmlToText_(html) };
+    if (CONFIG.REPLY_TO) t.replyTo = CONFIG.REPLY_TO;
+    MailApp.sendEmail(t);
+    return;
+  }
   const doc = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + h_(subject) + '</title></head>' +
     '<body style="margin:0;padding:0;background:#eef3f9">' + html + '</body></html>';
   const opt = {
@@ -1033,6 +1041,33 @@ function asText_(v) {
   if (!s) return '';
   if (/^[=+\-@]/.test(s) || /^\d/.test(s)) return "'" + s;
   return s;
+}
+
+/* =====================================================================
+ * Uji pengiriman: jalankan tesPengirimanEmail() dari editor Apps Script.
+ * Mengirim 3 email ke CONFIG.TEST_EMAIL untuk mencari pemicu folder Spam:
+ *   Tes 1  teks pendek, tanpa tautan/rekening   → jika Spam: masalahnya reputasi akun pengirim
+ *   Tes 2  isi email pembayaran, teks biasa     → jika Spam (Tes 1 tidak): pemicunya isi/tautan pembayaran
+ *   Tes 3  isi email pembayaran, desain HTML    → jika Spam (Tes 2 tidak): pemicunya desain/gambar → EMAIL_MODE 'teks'
+ * ===================================================================== */
+function tesPengirimanEmail() {
+  const to = String(CONFIG.TEST_EMAIL || '').trim();
+  if (!isEmail_(to)) throw new Error('Isi CONFIG.TEST_EMAIL dengan alamat penerima uji (bukan akun pengirim), lalu jalankan lagi.');
+  const D = {
+    id: 'CECS27-0000', nama: 'Peserta Uji', kategori: 'Umum', paket: 'Mandiri', email: to, wa: '081200000000',
+    harga: 4000000, dpmin: 2000000, dpMasuk: 0, lunasMasuk: 0, total: 0, sisa: 4000000, invoice: CONFIG.INVOICE_PREFIX + '0000',
+    statusPeserta: 'Belum resmi', cData: '', cDp: '', cLunas: '', dpNominal: 0, lNominal: 0,
+    linkDp: CONFIG.SITE_URL + '/bayar?demo=1&t=dp', linkLunas: CONFIG.SITE_URL + '/bayar?demo=1&t=pelunasan'
+  };
+  const { subject, html } = emailRegistrasi_(D, 'Terverifikasi');
+  MailApp.sendEmail({ to: to, name: CONFIG.SENDER_NAME, subject: 'Tes 1/3 — email uji IHSR',
+    body: 'Halo,\n\nIni email uji dari sistem registrasi In House Sports Research. Tidak perlu dibalas.\n\nSalam,\nIHSR' });
+  Utilities.sleep(3000);
+  MailApp.sendEmail({ to: to, name: CONFIG.SENDER_NAME, subject: 'Tes 2/3 — ' + subject, body: htmlToText_(html) });
+  Utilities.sleep(3000);
+  const mode = CONFIG.EMAIL_MODE; CONFIG.EMAIL_MODE = 'html';
+  try { sendMail_(to, 'Tes 3/3 — ' + subject, html); } finally { CONFIG.EMAIL_MODE = mode; }
+  Logger.log('3 email uji terkirim ke ' + to + '. Cek Inbox dan Spam, lalu catat mana yang masuk Spam.');
 }
 
 /* =====================================================================
