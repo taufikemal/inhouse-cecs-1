@@ -14,7 +14,7 @@
  * Setelah menempel kode ini: jalankan setup() sekali, lalu Terapkan → Kelola deployment → Edit → Versi baru.
  */
 
-const CODE_VERSION = '2026-12-12d';
+const CODE_VERSION = '2026-12-12e';
 const CONFIG = {
   SPREADSHEET_ID: '1VzZRQ_W5zF2qE6ckMYFIgYfSF5TCdjWoe9z4SIp2MGA',
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // dokumen registrasi (subfolder per peserta)
@@ -42,7 +42,8 @@ const CONFIG = {
   // menaikkan risiko masuk folder Spam. Biarkan false kecuali email sudah konsisten masuk Inbox.
   BLANK_PREVIEW: false,
   SHOW_BANK_LOGO: true,       // logo BRI di kartu rekening; ubah ke false bila email pembayaran tetap masuk Spam
-  EMAIL_MODE: 'html',         // 'html' = desain lengkap; 'teks' = teks biasa tanpa desain/gambar (paling mirip email pribadi)
+  EMAIL_MODE: 'html',         // 'html' = desain lengkap; 'ringan' = HTML sederhana (judul tebal, tautan); 'teks' = teks biasa
+  EMAIL_LOGO: true,           // logo IHSR di atas email ('html' dan 'ringan')
   TEST_EMAIL: '',             // alamat penerima untuk tesPengirimanEmail() — pakai alamat yang BUKAN akun pengirim
   BLOCK_DUPLICATE_EMAIL: true,
   MAX_FILE_BYTES: 6 * 1024 * 1024,
@@ -783,7 +784,7 @@ function layout_(o) {
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef3f9;padding:28px 12px;font-family:Arial,Helvetica,sans-serif;color:#0a1528"><tr><td align="center">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:16px;border:1px solid #dbe5ef;overflow:hidden">' +
     '<tr><td style="height:6px;background:#0B2E6B;background-image:linear-gradient(90deg,#061a38,#0B2E6B 45%,#1E7BFF);font-size:0;line-height:0">&nbsp;</td></tr>' +
-    '<tr><td align="center" style="padding:28px 32px 6px"><img src="cid:ihsrlogo" width="112" height="112" alt="IN HOUSE SPORTS RESEARCH" style="display:block;width:112px;height:112px;border:0"></td></tr>' +
+    (CONFIG.EMAIL_LOGO ? '<tr><td align="center" style="padding:28px 32px 6px"><img src="cid:ihsrlogo" width="112" height="112" alt="IN HOUSE SPORTS RESEARCH" style="display:block;width:112px;height:112px;border:0"></td></tr>' : '<tr><td style="padding-top:22px"></td></tr>') +
     '<tr><td align="center" style="padding:10px 32px 0">' +
     '<div style="font-size:11px;letter-spacing:2px;font-weight:bold;color:#1E7BFF;text-transform:uppercase">World Athletics CECS Level I · Yogyakarta 2027</div>' +
     '<h1 style="margin:10px 0 14px;font-size:25px;line-height:1.25;color:#0B2E6B">' + o.title + '</h1>' +
@@ -993,6 +994,13 @@ function preheader_() {
 }
 
 function sendMail_(to, subject, html) {
+  if (CONFIG.EMAIL_MODE === 'ringan') {
+    const light = lightHtml_(html);
+    const r = { to: to, subject: subject, name: CONFIG.SENDER_NAME, htmlBody: light, body: htmlToText_(html), inlineImages: inlineImagesFor_(light) };
+    if (CONFIG.REPLY_TO) r.replyTo = CONFIG.REPLY_TO;
+    MailApp.sendEmail(r);
+    return;
+  }
   if (CONFIG.EMAIL_MODE === 'teks') {
     const t = { to: to, subject: subject, name: CONFIG.SENDER_NAME, body: htmlToText_(html) };
     if (CONFIG.REPLY_TO) t.replyTo = CONFIG.REPLY_TO;
@@ -1068,6 +1076,60 @@ function tesPengirimanEmail() {
   const mode = CONFIG.EMAIL_MODE; CONFIG.EMAIL_MODE = 'html';
   try { sendMail_(to, 'Tes 3/3 — ' + subject, html); } finally { CONFIG.EMAIL_MODE = mode; }
   Logger.log('3 email uji terkirim ke ' + to + '. Cek Inbox dan Spam, lalu catat mana yang masuk Spam.');
+}
+
+// HTML ringan: dibangun dari versi teks — paragraf, judul bagian tebal, tautan sebagai tombol sederhana.
+const LIGHT_TITLES = ['Ringkasan Registrasi', 'Informasi Pembayaran', 'Status Pembayaran', 'Tagihan', 'Rincian', 'Pelunasan',
+  'Catatan panitia', 'Catatan verifikasi', 'Alur Registrasi', 'Transfer ke rekening resmi IHSR', 'Sudah membayar?'];
+function lightHtml_(html) {
+  const lines = htmlToText_(html).split('\n');
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    const next = lines[i + 1] || '';
+    if (/:$/.test(l) && /^https?:\/\//.test(next)) {
+      out.push('<p style="margin:18px 0"><a href="' + h_(next) + '" style="background:#1E7BFF;color:#ffffff;text-decoration:none;font-weight:bold;padding:11px 20px;border-radius:6px;display:inline-block">' + h_(l.slice(0, -1)) + '</a></p>');
+      i++; continue;
+    }
+    if (!l) { out.push('<br>'); continue; }
+    if (i < 2 && /World Athletics CECS/.test(l)) continue;      // eyebrow
+    if (LIGHT_TITLES.indexOf(l) >= 0) { out.push('<b style="color:#0B2E6B">' + h_(l) + '</b><br>'); continue; }
+    if (/^\d{9,}$/.test(l)) { out.push('<span style="font-size:20px;font-weight:bold;letter-spacing:1px">' + h_(l) + '</span><br>'); continue; }
+    out.push(h_(l) + '<br>');
+  }
+  const head = CONFIG.EMAIL_LOGO ? '<img src="cid:ihsrlogo" width="72" height="72" alt="IN HOUSE SPORTS RESEARCH" style="display:block;width:72px;height:72px;border:0;margin:0 0 12px"><br>' : '';
+  const body = out.join('').replace(/(<br>){3,}/g, '<br><br>');
+  // judul (baris pertama setelah eyebrow) dibuat besar
+  return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#1a1a1a;max-width:560px">' + head +
+    body.replace(/^([^<]+)<br>/, '<span style="font-size:20px;font-weight:bold;color:#0B2E6B">$1</span><br>') + '</div>';
+}
+
+/* Uji desain: jalankan tesDesainEmail() — 3 versi email pembayaran ke CONFIG.TEST_EMAIL.
+ *   Tes A  desain lengkap TANPA gambar          → Inbox: pemicunya gambar; pakai EMAIL_LOGO false + SHOW_BANK_LOGO false
+ *   Tes B  HTML ringan tanpa gambar              → Inbox: pakai EMAIL_MODE 'ringan' + EMAIL_LOGO false
+ *   Tes C  HTML ringan + logo IHSR               → Inbox: pakai EMAIL_MODE 'ringan' (logo tetap tampil)
+ */
+function tesDesainEmail() {
+  const to = String(CONFIG.TEST_EMAIL || '').trim();
+  if (!isEmail_(to)) throw new Error('Isi CONFIG.TEST_EMAIL dengan alamat penerima uji, lalu jalankan lagi.');
+  const D = {
+    id: 'CECS27-0000', nama: 'Peserta Uji', kategori: 'Umum', paket: 'Mandiri', email: to, wa: '081200000000',
+    harga: 4000000, dpmin: 2000000, invoice: CONFIG.INVOICE_PREFIX + '0000',
+    linkDp: CONFIG.SITE_URL + '/bayar?demo=1&t=dp', linkLunas: CONFIG.SITE_URL + '/bayar?demo=1&t=pelunasan'
+  };
+  const save = { mode: CONFIG.EMAIL_MODE, logo: CONFIG.EMAIL_LOGO, bank: CONFIG.SHOW_BANK_LOGO };
+  const run = (label, mode, logo, bank) => {
+    CONFIG.EMAIL_MODE = mode; CONFIG.EMAIL_LOGO = logo; CONFIG.SHOW_BANK_LOGO = bank;
+    const e = emailRegistrasi_(D, 'Terverifikasi');
+    sendMail_(to, label + ' — ' + e.subject, e.html);
+    Utilities.sleep(3000);
+  };
+  try {
+    run('Tes A/3', 'html', false, false);
+    run('Tes B/3', 'ringan', false, false);
+    run('Tes C/3', 'ringan', true, false);
+  } finally { CONFIG.EMAIL_MODE = save.mode; CONFIG.EMAIL_LOGO = save.logo; CONFIG.SHOW_BANK_LOGO = save.bank; }
+  Logger.log('3 email uji desain terkirim ke ' + to + '.');
 }
 
 /* =====================================================================
