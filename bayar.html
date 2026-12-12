@@ -75,7 +75,8 @@ main{padding:26px 0 60px}
 @media(max-width:480px){.sum{grid-template-columns:minmax(0,1fr)}.sum dd{margin-bottom:6px}}
 .slip{margin-top:18px;border-radius:14px;color:#fff;background:linear-gradient(120deg,#061a38,#0B2E6B 55%,#1E7BFF);padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:end}
 .slip small{color:#a9c7ea;font-size:.78rem;grid-column:1/-1}
-.slip .bank{font-weight:700;color:#cfe5ff;font-size:.9rem}
+.slip .bank{font-weight:700;color:#fff;font-size:.95rem;display:flex;align-items:center;gap:10px;margin:2px 0 4px}
+.bri{background:#fff;border-radius:8px;padding:4px;line-height:0;flex:none}.bri img{width:28px;height:28px;display:block}
 .slip .no{font-size:clamp(1.5rem,5vw,2rem);font-weight:850;letter-spacing:.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .slip .an{font-size:.92rem}
 .slip .note{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.18);margin-top:10px;padding-top:10px;font-size:.82rem;color:#cfe5ff}
@@ -142,7 +143,7 @@ input:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 
     <dl class="sum" id="sum"></dl>
     <div class="slip">
       <small>Transfer ke rekening resmi IHSR</small>
-      <div class="bank" id="bankName">Bank BRI</div>
+      <div class="bank"><span class="bri"><img src="assets/bri-logo.png" width="28" height="28" alt="BRI"></span><span id="bankName">Bank BRI</span></div>
       <div class="no" id="bankNo">747601012670534</div>
       <div class="an" id="bankAn">a.n. Baskoro Bisma Yoga</div>
       <button type="button" class="copy" id="copyNo">Salin Nomor</button>

@@ -72,4 +72,6 @@ Memilih status di kolom verifikasi otomatis menyelaraskan kolom lama: K (Status 
 
 Nama berkas: dokumen registrasi `Nama Peserta_Pas Foto.jpg` (subfolder `CECS27-0001 — Nama`), bukti bayar `CECS27-0001_Nama Peserta_Bukti DP.jpg` / `_Bukti Pelunasan`. Semua unggahan bayar juga dicatat di tab `PEMBAYARAN_WEB`.
 
+Email dikirim dengan versi HTML + teks biasa, logo IHSR dan BRI ditempel langsung (inline, base64 di akhir `Code.gs`) sehingga tetap tampil walau gambar eksternal diblokir, dan tanpa cuplikan isi di inbox (hanya subjek).
+
 Link unggah memakai token per peserta (kolom tersembunyi `Token link`). Mengganti token membuat link lama tidak berlaku.
