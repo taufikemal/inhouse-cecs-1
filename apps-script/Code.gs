@@ -14,7 +14,7 @@
  * Setelah menempel kode ini: jalankan setup() sekali, lalu Terapkan → Kelola deployment → Edit → Versi baru.
  */
 
-const CODE_VERSION = '2026-12-12g';
+const CODE_VERSION = '2026-12-12h';
 const CONFIG = {
   SPREADSHEET_ID: '1VzZRQ_W5zF2qE6ckMYFIgYfSF5TCdjWoe9z4SIp2MGA',
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // dokumen registrasi (subfolder per peserta)
@@ -391,7 +391,7 @@ function paymentInfo_(p) {
     const { r, raw, tahap, gate } = ctx;
     return {
       ok: true, id: r.id, nama: r.nama, kategori: kategoriLabel_(r.kategori, raw.inv_jenis), paket: r.paket,
-      invoice: String(r.invoice || ''), harga: toNum_(r.harga), dpmin: toNum_(r.dpmin), diterima: toNum_(r.total), sisa: toNum_(r.sisa),
+      invoice: String(r.invoice || ''), harga: toNum_(r.harga), dpmin: toNum_(r.dpmin), diterima: paid_(r).total, sisa: paid_(r).sisa,
       tahap: tahap, allowed: gate.allowed, message: gate.message, pending: gate.pending,
       bank: CONFIG.BANK, deadline: CONFIG.DEADLINE_PELUNASAN, open: CONFIG.OPEN_PAYMENT
     };
@@ -423,7 +423,7 @@ function payGate_(r, tahap) {
     return { allowed: true, pending: !!r.dpBukti && !r.vDp, message: '' };
   }
   if (r.vDp !== 'Terverifikasi') return { allowed: false, message: 'Pelunasan dapat diunggah setelah DP terverifikasi panitia.' };
-  if (toNum_(r.sisa) <= 0) return { allowed: false, message: 'Tidak ada sisa tagihan. Pembayaran kamu sudah memenuhi harga paket.' };
+  if (paid_(r).sisa <= 0) return { allowed: false, message: 'Tidak ada sisa tagihan. Pembayaran kamu sudah memenuhi harga paket.' };
   return { allowed: true, pending: !!r.lBukti && !r.vLunas, message: '' };
 }
 
@@ -587,7 +587,7 @@ function reminderTargets_() {
   for (let row = CONFIG.MASTER_FIRST_ROW; row <= last; row++) {
     const r = readMasterRow_(sh, m, row);
     if (!String(r.id || '').startsWith(CONFIG.ID_PREFIX)) continue;
-    if (r.vDp === 'Terverifikasi' && r.vLunas !== 'Terverifikasi' && toNum_(r.sisa) > 0 && !r.eReminder) out.push(row);
+    if (r.vDp === 'Terverifikasi' && r.vLunas !== 'Terverifikasi' && paid_(r).sisa > 0 && !r.eReminder) out.push(row);
   }
   return out;
 }
@@ -634,11 +634,20 @@ function emailData_(r, raw, id) {
   return {
     id, nama: String(r.nama || raw.nama || ''), kategori: kategoriLabel_(String(r.kategori || raw.kategori || ''), raw.inv_jenis),
     paket: String(r.paket || raw.paket || ''), email: String(r.email || raw.email || ''), wa: String(r.wa || raw.wa || ''),
-    harga: toNum_(r.harga), dpmin: toNum_(r.dpmin), dpMasuk: toNum_(r.dpMasuk), lunasMasuk: toNum_(r.lunasMasuk),
-    total: toNum_(r.total), sisa: toNum_(r.sisa), invoice: String(r.invoice || ''), statusPeserta: String(r.statPeserta || ''),
+    harga: toNum_(r.harga), dpmin: toNum_(r.dpmin), dpMasuk: paid_(r).dp, lunasMasuk: paid_(r).lunas,
+    total: paid_(r).total, sisa: paid_(r).sisa, invoice: String(r.invoice || ''), statusPeserta: String(r.statPeserta || ''),
     cData: String(r.cData || ''), cDp: String(r.cDp || ''), cLunas: String(r.cLunas || ''),
     dpNominal: toNum_(r.dpNominal), lNominal: toNum_(r.lNominal), linkDp: link('dp'), linkLunas: link('pelunasan')
   };
+}
+
+// Uang yang dihitung untuk peserta hanya yang sudah terverifikasi panitia:
+// kolom G (DP masuk) dihitung setelah VERIFIKASI DP = Terverifikasi, kolom H setelah VERIFIKASI PELUNASAN = Terverifikasi.
+function paid_(r) {
+  const dp = r.vDp === 'Terverifikasi' ? toNum_(r.dpMasuk) : 0;
+  const lunas = r.vLunas === 'Terverifikasi' ? toNum_(r.lunasMasuk) : 0;
+  const total = dp + lunas;
+  return { dp, lunas, total, sisa: Math.max(0, toNum_(r.harga) - total) };
 }
 
 function summaryRows_(D) {
