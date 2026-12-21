@@ -14,7 +14,7 @@
  * Setelah menempel kode ini: jalankan setup() sekali, lalu Terapkan → Kelola deployment → Edit → Versi baru.
  */
 
-const CODE_VERSION = '2026-12-21c';
+const CODE_VERSION = '2026-12-21d';
 const CONFIG = {
   SPREADSHEET_ID: '1VzZRQ_W5zF2qE6ckMYFIgYfSF5TCdjWoe9z4SIp2MGA',
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // dokumen registrasi (subfolder per peserta)
@@ -25,6 +25,7 @@ const CONFIG = {
   MASTER_FIRST_ROW: 2, MASTER_LAST_ROW: 151,
   PAY_SHEET: 'PEMBAYARAN_WEB',
   ID_PREFIX: 'CECS27-',
+  KODE_PESERTA_PREFIX: 'CECS27-P', // kode peserta (berbeda dari No. Registrasi), diberikan saat pembayaran lunas: CECS27-P001, P002, …
   INVOICE_PREFIX: 'INV/IHSR/CECS27/',
   SITE_URL: 'https://inhouse-cecs-1.vercel.app',
   BANK: { nama: 'Bank BRI', norek: '747601012670534', atasNama: 'Baskoro Bisma Yoga' },
@@ -116,7 +117,8 @@ const MASTER_EXTRA = [
   ['vDp', 'VERIFIKASI DP', 'dp'], ['cDp', 'Catatan Verifikasi DP', 'dp'], ['eDp', 'Email Verifikasi Mutasi', 'dp'],
   ['lBukti', 'Bukti Pelunasan', 'lunas'], ['lNominal', 'Nominal Pelunasan (dilaporkan)', 'lunas'], ['lTgl', 'Tanggal transfer Pelunasan', 'lunas'],
   ['vLunas', 'VERIFIKASI PELUNASAN', 'lunas'], ['cLunas', 'Catatan Verifikasi Pelunasan', 'lunas'], ['eLunas', 'Email Konfirmasi Lunas', 'lunas'],
-  ['eReminder', 'Reminder Pelunasan 16 Feb', 'lunas'], ['token', 'Token link (jangan diubah)', 'sys']
+  ['eReminder', 'Reminder Pelunasan 16 Feb', 'lunas'], ['token', 'Token link (jangan diubah)', 'sys'],
+  ['kode', 'KODE PESERTA (otomatis saat lunas)', 'lunas']
 ];
 const GROUP_COLOR = { kontak: '#e2e8f0', reg: '#dbeafe', dp: '#fef3c7', lunas: '#dcfce7', sys: '#eeeeee' };
 const PAY_COLUMNS = ['Cap waktu', 'ID Registrasi', 'Nama peserta', 'Tahap', 'Nominal transfer', 'Tanggal transfer',
@@ -375,11 +377,9 @@ function validate_(r) {
     if (d.kategori === 'Peserta Umum') need('umum_latar', 'Latar belakang');
     need('pengalaman', 'Pengalaman sebagai pelatih/atlet');
     need('spesialisasi', 'Spesialisasi utama');
-    if (d.spesialisasi === 'Lainnya') { // pilihan "Lainnya" → peserta menulis sendiri nomornya
-      const lain = clean_(r.spesialisasi_lain);
-      if (!lain) throw new Error('Tulis nomor atletik utama (pilihan Lainnya).');
-      d.spesialisasi = 'Lainnya: ' + lain.slice(0, 120);
-    }
+    // Pilihan "Lainnya": peserta menulis nomornya sendiri di kolom "Nomor spesialisasi lain".
+    if (d.spesialisasi === 'Lainnya') need('spes_lain', 'Nomor spesialisasi lain');
+    else d.spes_lain = '';
     oneOf('jersey', SIZES, 'Ukuran jersey');
     oneOf('polo', SIZES, 'Ukuran polo');
     if (d.paket === 'Lengkap') need('penginapan', 'Kebutuhan penginapan'); else d.penginapan = '';
@@ -533,6 +533,11 @@ function openEmailDialog_(kind) {
 
 // Dipanggil tombol "Kirim Email" di dialog pratinjau.
 function sendEmailFromDialog(kind, row, id) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) throw new Error('Sedang ada email lain yang diproses. Coba lagi sebentar.');
+  try { return sendEmailLocked_(kind, row, id); } finally { lock.releaseLock(); }
+}
+function sendEmailLocked_(kind, row, id) {
   const p = prepareEmail_(kind, row);
   if (!p.ok) throw new Error(p.error);
   if (p.id !== id) throw new Error('Data baris berubah. Tutup dialog lalu pilih ulang barisnya.');
@@ -540,6 +545,7 @@ function sendEmailFromDialog(kind, row, id) {
   const sh = masterSheet_(ss_());
   const m = masterMap_(sh);
   if (p.invoiceNew && m.invoice) sh.getRange(row, m.invoice).setValue(p.invoiceNew);
+  if (p.kodeNew && m.kode) sh.getRange(row, m.kode).setValue(p.kodeNew);
   sh.getRange(row, m[p.markKey]).setValue('Terkirim ' + now_('dd/MM/yyyy HH:mm') + ' · ' + p.status);
   return 'Email terkirim ke ' + p.to;
 }
@@ -547,7 +553,8 @@ function sendEmailFromDialog(kind, row, id) {
 function prepareEmail_(kind, row) {
   const ss = ss_();
   const sh = masterSheet_(ss);
-  const m = masterMap_(sh);
+  let m = masterMap_(sh);
+  if (m.vData && !m.kode) m = ensureMasterColumns_(sh); // kolom KODE PESERTA baru ditambahkan otomatis
   if (!m.vData) return { ok: false, error: 'Kolom alur verifikasi belum ada. Jalankan menu IHSR CECS → Setup.' };
   SpreadsheetApp.flush();
   const r = readMasterRow_(sh, m, row);
@@ -558,7 +565,10 @@ function prepareEmail_(kind, row) {
   if (!isEmail_(to)) return { ok: false, error: 'Email peserta ' + id + ' tidak ditemukan.' };
   if (!r.token) { r.token = newToken_(); sh.getRange(row, m.token).setValue(r.token); }
   const D = emailData_(r, raw, id);
-  let status, subject, html, markKey, already, invoiceNew = '';
+  let status, subject, html, markKey, already, invoiceNew = '', kodeNew = '';
+  // Kode peserta: hanya untuk peserta yang pembayarannya sudah lunas & terverifikasi (email ③, atau ② bila DP sudah menutup harga).
+  const lunasNow = (kind === 'lunas' && r.vLunas === 'Terverifikasi') || (kind === 'dp' && r.vDp === 'Terverifikasi' && D.sisa <= 0);
+  if (lunasNow && m.kode) { D.kode = String(r.kode || '').trim() || kodeNext_(sh, m); if (!r.kode) kodeNew = D.kode; }
   if (kind === 'reg') {
     status = r.vData; markKey = 'eReg'; already = r.eReg;
     if (!status) return { ok: false, error: 'Isi kolom VERIFIKASI DATA DIRI untuk ' + id + ' terlebih dahulu.' };
@@ -579,9 +589,10 @@ function prepareEmail_(kind, row) {
     if (!r.lBukti) return { ok: false, error: 'Belum ada bukti pelunasan dari ' + id + '.' };
     if (!status) return { ok: false, error: 'Isi kolom VERIFIKASI PELUNASAN untuk ' + id + ' terlebih dahulu.' };
     if (status === 'Terverifikasi' && D.sisa > 0) return { ok: false, error: 'Sisa tagihan masih ' + rupiah_(D.sisa) + '. Isi "Pelunasan paket diterima" sesuai mutasi rekening.' };
+    if (status === 'Terverifikasi' && r.vData !== 'Terverifikasi') return { ok: false, error: 'Data diri ' + id + ' belum Terverifikasi.' };
     ({ subject, html } = emailLunas_(D, status));
   } else return { ok: false, error: 'Jenis email tidak dikenal.' };
-  return { ok: true, id, to, subject, html, status, markKey, already: String(already || ''), invoiceNew, nama: D.nama };
+  return { ok: true, id, to, subject, html, status, markKey, already: String(already || ''), invoiceNew, kodeNew, nama: D.nama };
 }
 
 function dialogHtml_(kind, row, p) {
@@ -738,6 +749,7 @@ function emailMutasi_(D, status) {
         title: lunas ? 'Pembayaran Terverifikasi' : 'DP Terverifikasi', pill: [lunas ? 'Lunas' : 'DP Terverifikasi', 'ok'], nama: D.nama,
         intro: 'Panitia telah mencocokkan bukti transfer kamu dengan mutasi rekening IHSR.',
         blocks: [
+          lunas && D.kode ? kode_(D.kode, D.id) : '',
           D.cDp ? note_('Catatan panitia', D.cDp, 'info') : '',
           card_('Status Pembayaran', [['Harga paket', rupiah_(D.harga)], ['DP diterima', rupiah_(D.dpMasuk)], ['Total diterima', rupiah_(D.total)],
             ['Sisa tagihan', H('<b>' + rupiah_(D.sisa) + '</b>')], ['Status kepesertaan', D.statusPeserta || '-']], true),
@@ -772,6 +784,7 @@ function emailLunas_(D, status) {
         title: 'Pembayaran Lunas', pill: ['Lunas', 'ok'], nama: D.nama,
         intro: 'Pembayaran kamu telah diverifikasi panitia dan dinyatakan lunas. Kepesertaan kamu di <b>' + CONFIG.EVENT_NAME + '</b> sudah terkonfirmasi.',
         blocks: [
+          D.kode ? kode_(D.kode, D.id) : '',
           D.cLunas ? note_('Catatan panitia', D.cLunas, 'info') : '',
           card_('Status Pembayaran', [['Harga paket', rupiah_(D.harga)], ['Total diterima', rupiah_(D.total)], ['Sisa tagihan', rupiah_(Math.max(0, D.sisa))],
             ['Status kepesertaan', D.statusPeserta || 'Terverifikasi resmi']], true),
@@ -860,6 +873,25 @@ function bank_(id) {
 function button_(label, url) {
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:6px 0 2px">' +
     '<a href="' + h_(url) + '" style="display:inline-block;background:#1E7BFF;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px;padding:14px 28px;border-radius:10px">' + label + '</a>' +
+    '</td></tr></table>';
+}
+
+function kodeNext_(sh, m) {
+  const pre = CONFIG.KODE_PESERTA_PREFIX;
+  const last = Math.max(CONFIG.MASTER_LAST_ROW, sh.getLastRow());
+  let max = 0;
+  sh.getRange(CONFIG.MASTER_FIRST_ROW, m.kode, last - CONFIG.MASTER_FIRST_ROW + 1, 1).getValues().forEach(([v]) => {
+    const s = String(v).trim();
+    if (s.indexOf(pre) === 0) { const n = parseInt(s.slice(pre.length), 10); if (n > max) max = n; }
+  });
+  return pre + String(max + 1).padStart(3, '0');
+}
+
+function kode_(kode, id) {
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#0B2E6B;border-radius:12px;padding:18px 16px;color:#ffffff">' +
+    '<div style="font-size:12px;letter-spacing:2px;color:#a9c7ea;font-weight:bold">KODE PESERTA</div>' +
+    '<div style="font-size:30px;line-height:1.2;font-weight:bold;letter-spacing:1px;margin-top:4px;color:#ffffff">' + h_(kode) + '</div>' +
+    '<div style="font-size:12px;color:#cfe5ff;margin-top:6px">Berbeda dengan No. Registrasi ' + h_(id) + '. Simpan kode ini sebagai identitas kepesertaan kamu.</div>' +
     '</td></tr></table>';
 }
 
