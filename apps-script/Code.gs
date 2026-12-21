@@ -5,7 +5,7 @@
  * Alur:
  *  01 Formulir terkirim            → REGISTRASI_WEB (data lengkap) + MASTER_ADMIN (ringkasan), dokumen ke Drive
  *  02 Verifikasi data oleh panitia → admin isi VERIFIKASI DATA DIRI + Catatan, lalu menu "① Kirim Email Registrasi"
- *  03 Informasi biaya & invoice    → ada di email registrasi (tombol Unggah Bukti DP)
+ *  03 Informasi biaya & invoice    → ada di email registrasi (tombol Pembayaran: pilih DP 50% atau Lunas)
  *  04 Bayar DP 50% + konfirmasi    → bukti masuk folder BUKTI PEMBAYARAN + PEMBAYARAN_WEB; admin isi VERIFIKASI DP,
  *                                     lalu menu "② Kirim Email Verifikasi Mutasi DP" (tombol Unggah Bukti Pelunasan)
  *  05 Pelunasan maks. H-2 briefing → pengingat otomatis 16 Feb 2027; bukti masuk folder BUKTI PELUNASAN;
@@ -14,7 +14,7 @@
  * Setelah menempel kode ini: jalankan setup() sekali, lalu Terapkan → Kelola deployment → Edit → Versi baru.
  */
 
-const CODE_VERSION = '2026-12-21a';
+const CODE_VERSION = '2026-12-21b';
 const CONFIG = {
   SPREADSHEET_ID: '1VzZRQ_W5zF2qE6ckMYFIgYfSF5TCdjWoe9z4SIp2MGA',
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // dokumen registrasi (subfolder per peserta)
@@ -209,7 +209,11 @@ function syncVerifikasi_(ss, sh, m, row) {
   const r = readMasterRow_(sh, m, row);
   if (!String(r.id || '').trim()) return;
   if (m.statKat) sh.getRange(row, m.statKat).setValue(r.vData === 'Terverifikasi' ? 'Valid' : r.vData === 'Gagal Terverifikasi' ? 'Perlu perbaikan' : 'Menunggu');
-  if (m.mutasi) sh.getRange(row, m.mutasi).setValue(r.vDp === 'Terverifikasi' ? 'Cocok di rekening' : r.vDp === 'Gagal Terverifikasi' ? 'Tidak cocok' : 'Belum diperiksa');
+  if (m.mutasi) {
+    const ok = r.vDp === 'Terverifikasi' || r.vLunas === 'Terverifikasi';
+    const bad = r.vDp === 'Gagal Terverifikasi' || r.vLunas === 'Gagal Terverifikasi';
+    sh.getRange(row, m.mutasi).setValue(ok ? 'Cocok di rekening' : bad ? 'Tidak cocok' : 'Belum diperiksa');
+  }
   if (m.dpMasuk && r.vDp === 'Terverifikasi' && r.dpMasuk === '' && toNum_(r.dpNominal) > 0) sh.getRange(row, m.dpMasuk).setValue(toNum_(r.dpNominal));
   if (m.lunasMasuk && r.vLunas === 'Terverifikasi' && r.lunasMasuk === '' && toNum_(r.lNominal) > 0) sh.getRange(row, m.lunasMasuk).setValue(toNum_(r.lNominal));
   syncRawStatus_(ss, String(r.id).trim(), r);
@@ -394,11 +398,21 @@ function paymentInfo_(p) {
   try {
     const ctx = payContext_(p.id, p.k, p.t);
     if (ctx.error) return fail_(ctx.error);
-    const { r, raw, tahap, gate } = ctx;
+    const { r, raw } = ctx;
+    const P = paid_(r);
+    const opsi = {
+      dp: Object.assign({ nominal: toNum_(r.dpmin) }, payGate_(r, 'dp')),
+      pelunasan: Object.assign({ nominal: P.sisa, setelahDp: r.vDp === 'Terverifikasi' }, payGate_(r, 'pelunasan'))
+    };
+    // Tahap terpilih: dari tautan email (t=dp / t=pelunasan) bila tersedia; kalau hanya satu opsi yang bisa, pilih itu.
+    let tahap = ctx.tahap && opsi[ctx.tahap] && opsi[ctx.tahap].allowed ? ctx.tahap : '';
+    if (!tahap && opsi.dp.allowed !== opsi.pelunasan.allowed) tahap = opsi.dp.allowed ? 'dp' : 'pelunasan';
+    const g = opsi[tahap || ctx.tahap || 'dp'];
     return {
       ok: true, id: r.id, nama: r.nama, kategori: kategoriLabel_(r.kategori, raw.inv_jenis), paket: r.paket,
-      invoice: String(r.invoice || ''), harga: toNum_(r.harga), dpmin: toNum_(r.dpmin), diterima: paid_(r).total, sisa: paid_(r).sisa,
-      tahap: tahap, allowed: gate.allowed, message: gate.message, pending: gate.pending,
+      invoice: String(r.invoice || ''), harga: toNum_(r.harga), dpmin: toNum_(r.dpmin), diterima: P.total, sisa: P.sisa,
+      tahap: tahap, opsi: opsi, allowed: opsi.dp.allowed || opsi.pelunasan.allowed,
+      message: opsi.dp.allowed || opsi.pelunasan.allowed ? '' : g.message, pending: g.pending,
       bank: CONFIG.BANK, deadline: CONFIG.DEADLINE_PELUNASAN, open: CONFIG.OPEN_PAYMENT
     };
   } catch (err) {
@@ -408,8 +422,8 @@ function paymentInfo_(p) {
 
 function payContext_(id, token, tahap) {
   id = clean_(id).toUpperCase(); token = clean_(token); tahap = clean_(tahap);
-  if (!id || !token) return { error: 'Link tidak lengkap. Buka tombol unggah dari email IHSR.' };
-  if (tahap !== 'dp' && tahap !== 'pelunasan') return { error: 'Jenis pembayaran tidak dikenal.' };
+  if (!id || !token) return { error: 'Link tidak lengkap. Buka tombol Pembayaran dari email IHSR.' };
+  if (tahap && tahap !== 'dp' && tahap !== 'pelunasan') return { error: 'Jenis pembayaran tidak dikenal.' };
   const ss = ss_();
   const sh = masterSheet_(ss);
   const m = masterMap_(sh);
@@ -418,17 +432,19 @@ function payContext_(id, token, tahap) {
   const r = readMasterRow_(sh, m, row);
   if (!r.token || String(r.token) !== token) return { error: 'Link tidak valid atau sudah diganti. Gunakan tombol dari email terbaru.' };
   const raw = rawById_(ss, id) || {};
-  return { ss, sh, m, row, r, raw, tahap, gate: payGate_(r, tahap) };
+  return { ss, sh, m, row, r, raw, tahap, gate: tahap ? payGate_(r, tahap) : null };
 }
 
 function payGate_(r, tahap) {
   if (r.vLunas === 'Terverifikasi') return { allowed: false, message: 'Pembayaran kamu sudah lunas dan terverifikasi. Terima kasih!' };
+  if (r.vData !== 'Terverifikasi') return { allowed: false, message: 'Data registrasi kamu belum terverifikasi panitia.' };
   if (tahap === 'dp') {
-    if (r.vData !== 'Terverifikasi') return { allowed: false, message: 'Data registrasi kamu belum terverifikasi panitia.' };
-    if (r.vDp === 'Terverifikasi') return { allowed: false, message: 'DP kamu sudah terverifikasi. Gunakan tombol Unggah Bukti Pelunasan dari email verifikasi mutasi.' };
+    if (r.vDp === 'Terverifikasi') return { allowed: false, message: 'DP sudah terverifikasi.' };
+    if (r.lBukti && !r.vLunas) return { allowed: false, message: 'Bukti pembayaran lunas kamu sedang diperiksa panitia.' };
     return { allowed: true, pending: !!r.dpBukti && !r.vDp, message: '' };
   }
-  if (r.vDp !== 'Terverifikasi') return { allowed: false, message: 'Pelunasan dapat diunggah setelah DP terverifikasi panitia.' };
+  // Lunas: bayar penuh sejak awal, atau pelunasan sisa setelah DP terverifikasi.
+  if (r.dpBukti && !r.vDp) return { allowed: false, message: 'Bukti DP kamu sedang diperiksa panitia. Pelunasan bisa diunggah setelah DP terverifikasi.' };
   if (paid_(r).sisa <= 0) return { allowed: false, message: 'Tidak ada sisa tagihan. Pembayaran kamu sudah memenuhi harga paket.' };
   return { allowed: true, pending: !!r.lBukti && !r.vLunas, message: '' };
 }
@@ -455,12 +471,15 @@ function submitPayment(payload) {
       const ctx = payContext_(payload.id, payload.k, payload.tahap);
       if (ctx.error) return fail_(ctx.error);
       const { ss, sh, m, row, r, tahap, gate } = ctx;
+      if (!tahap) return fail_('Pilih jenis pembayaran: DP atau Lunas.');
       if (!gate.allowed) return fail_(gate.message);
+      const penuh = tahap === 'pelunasan' && r.vDp !== 'Terverifikasi'; // langsung lunas tanpa DP
+      const jenis = tahap === 'dp' ? 'DP' : penuh ? 'Lunas (bayar penuh)' : 'Pelunasan';
       const bytes = Utilities.base64Decode(file.data);
       if (bytes.length > CONFIG.MAX_FILE_BYTES) return fail_('Ukuran bukti melebihi 6 MB.');
       const isDp = tahap === 'dp';
       const folder = DriveApp.getFolderById(isDp ? CONFIG.FOLDER_DP_ID : CONFIG.FOLDER_PELUNASAN_ID);
-      const base = r.id + '_' + safeName_(r.nama) + '_' + (isDp ? 'Bukti DP' : 'Bukti Pelunasan');
+      const base = r.id + '_' + safeName_(r.nama) + '_' + (isDp ? 'Bukti DP' : penuh ? 'Bukti Lunas' : 'Bukti Pelunasan');
       const name = uniqueName_(folder, base, ext_(file.mime));
       const saved = folder.createFile(Utilities.newBlob(bytes, file.mime, name));
       const [y, mo, d] = tgl.split('-');
@@ -469,15 +488,15 @@ function submitPayment(payload) {
       if (isDp) { set('dpBukti', saved.getUrl()); set('dpNominal', nominal); set('dpTgl', "'" + tglText); if (r.vDp) set('vDp', ''); }
       else { set('lBukti', saved.getUrl()); set('lNominal', nominal); set('lTgl', "'" + tglText); if (r.vLunas) set('vLunas', ''); }
       const pay = ensurePaySheet_(ss);
-      pay.appendRow([now_('dd/MM/yyyy HH:mm:ss'), r.id, r.nama, isDp ? 'DP' : 'Pelunasan', nominal, "'" + tglText, pemilik, bank,
+      pay.appendRow([now_('dd/MM/yyyy HH:mm:ss'), r.id, r.nama, jenis, nominal, "'" + tglText, pemilik, bank,
         digit ? "'" + digit : '', saved.getUrl(), 'Ya', 'Ya', String(r.email || '')]);
       SpreadsheetApp.flush();
       syncVerifikasi_(ss, sh, m, row);
       if (CONFIG.ADMIN_EMAIL) {
-        try { deliver_({ to: CONFIG.ADMIN_EMAIL, name: CONFIG.SENDER_NAME, subject: '[CECS27] Bukti ' + (isDp ? 'DP' : 'pelunasan') + ' masuk — ' + r.id + ' ' + r.nama,
-          body: 'Nominal: ' + rupiah_(nominal) + '\nTanggal transfer: ' + tglText + '\nPengirim: ' + pemilik + ' (' + bank + ')\nBukti: ' + saved.getUrl() + '\n\nVerifikasi di MASTER_ADMIN.' }); } catch (e2) {}
+        try { deliver_({ to: CONFIG.ADMIN_EMAIL, name: CONFIG.SENDER_NAME, subject: '[CECS27] Bukti ' + jenis + ' masuk — ' + r.id + ' ' + r.nama,
+          body: 'Nominal: ' + rupiah_(nominal) + '\nTanggal transfer: ' + tglText + '\nPengirim: ' + pemilik + ' (' + bank + ')\nBukti: ' + saved.getUrl() + '\n\nVerifikasi di MASTER_ADMIN' + (isDp ? ' (VERIFIKASI DP).' : ' (VERIFIKASI PELUNASAN), lalu kirim Email Konfirmasi Lunas.') }); } catch (e2) {}
       }
-      return { ok: true, id: r.id, tahap: tahap };
+      return { ok: true, id: r.id, tahap: tahap, jenis: jenis };
     } finally {
       lock.releaseLock();
     }
@@ -636,14 +655,14 @@ function menuReminderSekarang() {
  * ===================================================================== */
 
 function emailData_(r, raw, id) {
-  const link = t => CONFIG.SITE_URL + '/bayar?id=' + encodeURIComponent(id) + '&k=' + encodeURIComponent(r.token) + '&t=' + t;
+  const link = t => CONFIG.SITE_URL + '/bayar?id=' + encodeURIComponent(id) + '&k=' + encodeURIComponent(r.token) + (t ? '&t=' + t : '');
   return {
     id, nama: String(r.nama || raw.nama || ''), kategori: kategoriLabel_(String(r.kategori || raw.kategori || ''), raw.inv_jenis),
     paket: String(r.paket || raw.paket || ''), email: String(r.email || raw.email || ''), wa: String(r.wa || raw.wa || ''),
     harga: toNum_(r.harga), dpmin: toNum_(r.dpmin), dpMasuk: paid_(r).dp, lunasMasuk: paid_(r).lunas,
     total: paid_(r).total, sisa: paid_(r).sisa, invoice: String(r.invoice || ''), statusPeserta: String(r.statPeserta || ''),
     cData: String(r.cData || ''), cDp: String(r.cDp || ''), cLunas: String(r.cLunas || ''),
-    dpNominal: toNum_(r.dpNominal), lNominal: toNum_(r.lNominal), linkDp: link('dp'), linkLunas: link('pelunasan')
+    dpNominal: toNum_(r.dpNominal), lNominal: toNum_(r.lNominal), linkDp: link('dp'), linkLunas: link('pelunasan'), linkBayar: link('')
   };
 }
 
@@ -673,17 +692,17 @@ function emailReceipt_(id, d) {
 function emailRegistrasi_(D, status) {
   if (status === 'Terverifikasi') {
     return {
-      subject: 'Registrasi Terverifikasi — Informasi Pembayaran DP | ' + D.id,
+      subject: 'Registrasi Terverifikasi — Informasi Pembayaran | ' + D.id,
       html: layout_({
-        pre: 'Registrasi kamu terverifikasi. Silakan bayar DP 50% dan unggah buktinya.',
+        pre: 'Registrasi kamu terverifikasi. Silakan bayar DP 50% atau langsung lunas, lalu unggah buktinya.',
         title: 'Registrasi Terverifikasi', pill: ['Terverifikasi', 'ok'], nama: D.nama,
-        intro: 'Data diri dan dokumen kamu telah diverifikasi panitia. Langkah berikutnya adalah membayar <b>DP minimal 50%</b>, lalu mengunggah bukti transfernya.',
+        intro: 'Data diri dan dokumen kamu telah diverifikasi panitia. Langkah berikutnya adalah membayar <b>DP minimal 50%</b> atau <b>langsung lunas</b>, lalu mengunggah bukti transfernya. Pilih jenis pembayarannya di halaman Pembayaran.',
         blocks: [
           D.cData ? note_('Catatan panitia', D.cData, 'info') : '',
           card_('Ringkasan Registrasi', summaryRows_(D)),
           card_('Informasi Pembayaran', [['No. <i>Invoice</i>', D.invoice], ['Harga paket', rupiah_(D.harga)], ['DP minimum (50%)', H('<b>' + rupiah_(D.dpmin) + '</b>')],
             ['Batas pelunasan', H(CONFIG.DEADLINE_PELUNASAN + ' (H-2 <i>briefing</i>)')]], true),
-          bank_(D.id), button_('Unggah Bukti DP', D.linkDp),
+          bank_(D.id), button_('Pembayaran', D.linkBayar),
           small_('Setelah bukti diunggah, panitia mencocokkan mutasi rekening lalu mengirim email verifikasi pembayaran.')
         ]
       })
@@ -746,7 +765,7 @@ function emailLunas_(D, status) {
       html: layout_({
         pre: 'Pembayaran kamu lunas. Sampai jumpa di ' + CONFIG.EVENT_NAME + '.',
         title: 'Pembayaran Lunas', pill: ['Lunas', 'ok'], nama: D.nama,
-        intro: 'Pelunasan kamu telah diverifikasi panitia. Kepesertaan kamu di <b>' + CONFIG.EVENT_NAME + '</b> sudah terkonfirmasi.',
+        intro: 'Pembayaran kamu telah diverifikasi panitia dan dinyatakan lunas. Kepesertaan kamu di <b>' + CONFIG.EVENT_NAME + '</b> sudah terkonfirmasi.',
         blocks: [
           D.cLunas ? note_('Catatan panitia', D.cLunas, 'info') : '',
           card_('Status Pembayaran', [['Harga paket', rupiah_(D.harga)], ['Total diterima', rupiah_(D.total)], ['Sisa tagihan', rupiah_(Math.max(0, D.sisa))],
@@ -758,15 +777,15 @@ function emailLunas_(D, status) {
     };
   }
   return {
-    subject: 'Bukti Pelunasan Belum Sesuai | ' + D.id,
+    subject: 'Bukti Pembayaran Lunas Belum Sesuai | ' + D.id,
     html: layout_({
-      pre: 'Bukti pelunasan kamu belum dapat diverifikasi.',
-      title: 'Verifikasi Pelunasan Belum Berhasil', pill: ['Gagal Terverifikasi', 'bad'], nama: D.nama,
-      intro: 'Panitia belum dapat mencocokkan bukti pelunasan kamu dengan mutasi rekening IHSR.',
+      pre: 'Bukti pembayaran lunas kamu belum dapat diverifikasi.',
+      title: 'Verifikasi Pembayaran Lunas Belum Berhasil', pill: ['Gagal Terverifikasi', 'bad'], nama: D.nama,
+      intro: 'Panitia belum dapat mencocokkan bukti pembayaran lunas kamu dengan mutasi rekening IHSR.',
       blocks: [
         note_('Catatan verifikasi', D.cLunas || 'Silakan hubungi panitia untuk detailnya.', 'bad'),
-        card_('Rincian', [['Pelunasan dilaporkan', rupiah_(D.lNominal)], ['Sisa tagihan', H('<b>' + rupiah_(D.sisa) + '</b>')], ['Batas pelunasan', CONFIG.DEADLINE_PELUNASAN]], true),
-        bank_(D.id), button_('Unggah Ulang Bukti Pelunasan', D.linkLunas)
+        card_('Rincian', [['Nominal dilaporkan', rupiah_(D.lNominal)], ['Sisa tagihan', H('<b>' + rupiah_(D.sisa) + '</b>')], ['Batas pelunasan', CONFIG.DEADLINE_PELUNASAN]], true),
+        bank_(D.id), button_('Pembayaran', D.linkBayar)
       ]
     })
   };
@@ -1130,7 +1149,7 @@ function tesPengirimanEmail() {
     id: 'CECS27-0000', nama: 'Peserta Uji', kategori: 'Umum', paket: 'Mandiri', email: to, wa: '081200000000',
     harga: 4000000, dpmin: 2000000, dpMasuk: 0, lunasMasuk: 0, total: 0, sisa: 4000000, invoice: CONFIG.INVOICE_PREFIX + '0000',
     statusPeserta: 'Belum resmi', cData: '', cDp: '', cLunas: '', dpNominal: 0, lNominal: 0,
-    linkDp: CONFIG.SITE_URL + '/bayar?demo=1&t=dp', linkLunas: CONFIG.SITE_URL + '/bayar?demo=1&t=pelunasan'
+    linkDp: CONFIG.SITE_URL + '/bayar?demo=1&t=dp', linkLunas: CONFIG.SITE_URL + '/bayar?demo=1&t=pelunasan', linkBayar: CONFIG.SITE_URL + '/bayar?demo=1'
   };
   const { subject, html } = emailRegistrasi_(D, 'Terverifikasi');
   deliver_({ to: to, name: CONFIG.SENDER_NAME, subject: 'Tes 1/3 — email uji IHSR',
@@ -1180,7 +1199,7 @@ function tesDesainEmail() {
   const D = {
     id: 'CECS27-0000', nama: 'Peserta Uji', kategori: 'Umum', paket: 'Mandiri', email: to, wa: '081200000000',
     harga: 4000000, dpmin: 2000000, invoice: CONFIG.INVOICE_PREFIX + '0000',
-    linkDp: CONFIG.SITE_URL + '/bayar?demo=1&t=dp', linkLunas: CONFIG.SITE_URL + '/bayar?demo=1&t=pelunasan'
+    linkDp: CONFIG.SITE_URL + '/bayar?demo=1&t=dp', linkLunas: CONFIG.SITE_URL + '/bayar?demo=1&t=pelunasan', linkBayar: CONFIG.SITE_URL + '/bayar?demo=1'
   };
   const save = { mode: CONFIG.EMAIL_MODE, logo: CONFIG.EMAIL_LOGO, bank: CONFIG.SHOW_BANK_LOGO };
   const run = (label, mode, logo, bank) => {

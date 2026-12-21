@@ -4,7 +4,7 @@ Form registrasi peserta untuk IN HOUSE SPORTS RESEARCH. Halaman statis di Vercel
 
 ```
 index.html            → halaman form (Vercel, https://inhouse-cecs-1.vercel.app)
-bayar.html            → unggah bukti DP / pelunasan (/bayar?id=…&k=…&t=dp|pelunasan, link dari email; /bayar?demo=1 untuk pratinjau)
+bayar.html            → halaman Pembayaran: peserta memilih DP 50% atau Lunas lalu mengunggah bukti (/bayar?id=…&k=…[&t=dp|pelunasan], link dari email; /bayar?demo=1 untuk pratinjau)
 assets/               → logo IHSR untuk header web dan email
 apps-script/Code.gs   → backend Apps Script (doPost + doGet)
 apps-script/Index.html→ salinan form untuk dibuka langsung dari Apps Script (opsional)
@@ -77,16 +77,16 @@ jadi bisa dikirim ulang setelah alias siap. Kosongkan `SENDER_EMAIL` untuk kemba
 
 | Tahap | Admin mengisi | Lalu | Peserta menerima |
 |---|---|---|---|
-| 02 Verifikasi data | `VERIFIKASI DATA DIRI` (Terverifikasi / Gagal Terverifikasi) + `Catatan Verifikasi` | Menu ① Kirim Email Registrasi | Status, ringkasan, *invoice*, rekening BRI, tombol **Unggah Bukti DP** — atau catatan perbaikan |
+| 02 Verifikasi data | `VERIFIKASI DATA DIRI` (Terverifikasi / Gagal Terverifikasi) + `Catatan Verifikasi` | Menu ① Kirim Email Registrasi | Status, ringkasan, *invoice*, rekening BRI, tombol **Pembayaran** (peserta memilih DP 50% atau Lunas) — atau catatan perbaikan |
 | 04 Verifikasi DP | `VERIFIKASI DP` + `Catatan Verifikasi DP` (kolom G terisi otomatis dari nominal dilaporkan; koreksi bila beda) | Menu ② Kirim Email Verifikasi Mutasi DP | Status pembayaran, status kepesertaan, tombol **Unggah Bukti Pelunasan** (batas 16 Feb 2027) |
 | 05 Pengingat | — (otomatis 16 Feb 2027 08.00 WIB) | — | Sisa tagihan, rekening, tombol unggah; "abaikan jika sudah bayar" |
-| 05 Verifikasi pelunasan | `VERIFIKASI PELUNASAN` + catatan (kolom H terisi otomatis) | Menu ③ Kirim Email Konfirmasi Lunas | Konfirmasi lunas |
+| 05 Verifikasi pelunasan / bayar lunas | `VERIFIKASI PELUNASAN` + catatan (kolom H terisi otomatis). Peserta yang langsung **Lunas** tanpa DP juga diverifikasi di sini (kolom DP dibiarkan kosong) | Menu ③ Kirim Email Konfirmasi Lunas | Konfirmasi lunas |
 
 Setiap menu kirim membuka **pratinjau email** dulu; email hanya terkirim setelah tombol *Kirim Email* ditekan. Waktu kirim tercatat di kolom `Email …`; mengirim ulang memunculkan peringatan.
 
 Memilih status di kolom verifikasi otomatis menyelaraskan kolom lama: K (Status kategori) dan M (Verifikasi mutasi bank), sehingga rumus Status kepesertaan tetap bekerja.
 
-Nama berkas: dokumen registrasi `Nama Peserta_Pas Foto.jpg` (subfolder `CECS27-0001 — Nama`), bukti bayar `CECS27-0001_Nama Peserta_Bukti DP.jpg` / `_Bukti Pelunasan`. Semua unggahan bayar juga dicatat di tab `PEMBAYARAN_WEB`.
+Nama berkas: dokumen registrasi `Nama Peserta_Pas Foto.jpg` (subfolder `CECS27-0001 — Nama`), bukti bayar `CECS27-0001_Nama Peserta_Bukti DP.jpg` / `_Bukti Pelunasan` / `_Bukti Lunas` (bayar penuh, folder pelunasan). Semua unggahan bayar juga dicatat di tab `PEMBAYARAN_WEB`.
 
 Email dikirim dengan versi HTML + teks biasa, logo IHSR dan BRI ditempel langsung (inline, base64 di akhir `Code.gs`) sehingga tetap tampil walau gambar eksternal diblokir, dan tanpa cuplikan isi di inbox (hanya subjek).
 
