@@ -14,7 +14,7 @@
  * Setelah menempel kode ini: jalankan setup() sekali, lalu Terapkan → Kelola deployment → Edit → Versi baru.
  */
 
-const CODE_VERSION = '2026-12-12h';
+const CODE_VERSION = '2026-12-21a';
 const CONFIG = {
   SPREADSHEET_ID: '1VzZRQ_W5zF2qE6ckMYFIgYfSF5TCdjWoe9z4SIp2MGA',
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // dokumen registrasi (subfolder per peserta)
@@ -36,7 +36,9 @@ const CONFIG = {
   OPEN_PAYMENT: true,         // false = tutup unggah bukti bayar
   SEND_RECEIPT: true,         // email "Registrasi Diterima" otomatis saat formulir terkirim
   ADMIN_EMAIL: '',            // isi jika admin ingin notifikasi registrasi & bukti bayar baru
-  REPLY_TO: '',               // alamat balasan email peserta (kosong = akun pemilik script)
+  SENDER_EMAIL: 'info@inhouse.id', // alamat pengirim semua email. Wajib terdaftar dulu di Gmail pemilik skrip:
+                              // Setelan → Akun dan Impor → "Kirim email sebagai" (SMTP Hostinger). Kosongkan = kirim dari Gmail pemilik skrip.
+  REPLY_TO: '',               // alamat balasan email peserta (kosong = sama dengan SENDER_EMAIL)
   SENDER_NAME: 'In House Sports Research', // nama pengirim (polos, sama dengan merek → lebih dipercaya filter spam)
   // Cuplikan inbox kosong memakai karakter tak terlihat — teknik yang juga dipakai spam, sehingga
   // menaikkan risiko masuk folder Spam. Biarkan false kecuali email sudah konsisten masuk Inbox.
@@ -165,13 +167,16 @@ function setup() {
   // Izin layanan
   [CONFIG.FOLDER_ID, CONFIG.FOLDER_DP_ID, CONFIG.FOLDER_PELUNASAN_ID].forEach(id => DriveApp.getFolderById(id).getName());
   MailApp.getRemainingDailyQuota();
+  SENDER_CACHE = null;
+  const snd = senderState_();
   // Pengingat pelunasan otomatis
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'kirimReminderPelunasan').forEach(t => ScriptApp.deleteTrigger(t));
   const at = new Date(CONFIG.REMINDER_AT);
   let reminder = 'tidak dijadwalkan (tanggal sudah lewat)';
   if (at > new Date()) { ScriptApp.newTrigger('kirimReminderPelunasan').timeBased().at(at).create(); reminder = 'dijadwalkan ' + CONFIG.REMINDER_AT; }
   const msg = 'Setup selesai.\n• Kolom alur verifikasi di MASTER_ADMIN siap.\n• Tab ' + CONFIG.PAY_SHEET + ' siap.\n• ' + filled +
-    ' baris peserta dilengkapi email/WA/token.\n• Pengingat pelunasan ' + reminder + '.\n\nMenu "IHSR CECS" muncul setelah spreadsheet dimuat ulang.';
+    ' baris peserta dilengkapi email/WA/token.\n• Pengingat pelunasan ' + reminder + '.\n• Pengirim email: ' + snd.from +
+    (snd.mode === 'missing' ? ' — BELUM SIAP (jalankan menu Cek pengirim email)' : ' — siap') + '.\n\nMenu "IHSR CECS" muncul setelah spreadsheet dimuat ulang.';
   Logger.log(msg);
   try { SpreadsheetApp.getUi().alert(msg); } catch (e) { /* dijalankan dari editor */ }
 }
@@ -183,6 +188,7 @@ function onOpen() {
     .addItem('③ Kirim Email Konfirmasi Lunas (baris terpilih)', 'menuEmailLunas')
     .addSeparator()
     .addItem('Kirim Reminder Pelunasan sekarang', 'menuReminderSekarang')
+    .addItem('Cek pengirim email (' + (CONFIG.SENDER_EMAIL || 'Gmail') + ')', 'cekPengirimEmail')
     .addItem('Setup / perbarui kolom', 'setup')
     .addToUi();
 }
@@ -293,8 +299,8 @@ function submitRegistration(payload) {
 
     try {
       if (CONFIG.SEND_RECEIPT) sendMail_(d.email, 'Registrasi Diterima — ' + id + ' | CECS Level I 2027', emailReceipt_(id, d));
-      if (CONFIG.ADMIN_EMAIL) MailApp.sendEmail(CONFIG.ADMIN_EMAIL, '[CECS27] Registrasi baru ' + id + ' — ' + d.nama,
-        d.nama + '\n' + kategoriLabel_(d.kategori, d.inv_jenis) + ' | Paket ' + d.paket + '\nWA: ' + d.wa + '\n\nVerifikasi di tab MASTER_ADMIN.');
+      if (CONFIG.ADMIN_EMAIL) deliver_({ to: CONFIG.ADMIN_EMAIL, name: CONFIG.SENDER_NAME, subject: '[CECS27] Registrasi baru ' + id + ' — ' + d.nama,
+        body: d.nama + '\n' + kategoriLabel_(d.kategori, d.inv_jenis) + ' | Paket ' + d.paket + '\nWA: ' + d.wa + '\n\nVerifikasi di tab MASTER_ADMIN.' });
     } catch (e3) { console.warn('Email gagal: ' + e3); }
     return { ok: true, id: id };
   } catch (err) {
@@ -468,8 +474,8 @@ function submitPayment(payload) {
       SpreadsheetApp.flush();
       syncVerifikasi_(ss, sh, m, row);
       if (CONFIG.ADMIN_EMAIL) {
-        try { MailApp.sendEmail(CONFIG.ADMIN_EMAIL, '[CECS27] Bukti ' + (isDp ? 'DP' : 'pelunasan') + ' masuk — ' + r.id + ' ' + r.nama,
-          'Nominal: ' + rupiah_(nominal) + '\nTanggal transfer: ' + tglText + '\nPengirim: ' + pemilik + ' (' + bank + ')\nBukti: ' + saved.getUrl() + '\n\nVerifikasi di MASTER_ADMIN.'); } catch (e2) {}
+        try { deliver_({ to: CONFIG.ADMIN_EMAIL, name: CONFIG.SENDER_NAME, subject: '[CECS27] Bukti ' + (isDp ? 'DP' : 'pelunasan') + ' masuk — ' + r.id + ' ' + r.nama,
+          body: 'Nominal: ' + rupiah_(nominal) + '\nTanggal transfer: ' + tglText + '\nPengirim: ' + pemilik + ' (' + bank + ')\nBukti: ' + saved.getUrl() + '\n\nVerifikasi di MASTER_ADMIN.' }); } catch (e2) {}
       }
       return { ok: true, id: r.id, tahap: tahap };
     } finally {
@@ -1007,13 +1013,13 @@ function sendMail_(to, subject, html) {
     const light = lightHtml_(html);
     const r = { to: to, subject: subject, name: CONFIG.SENDER_NAME, htmlBody: light, body: htmlToText_(html), inlineImages: inlineImagesFor_(light) };
     if (CONFIG.REPLY_TO) r.replyTo = CONFIG.REPLY_TO;
-    MailApp.sendEmail(r);
+    deliver_(r);
     return;
   }
   if (CONFIG.EMAIL_MODE === 'teks') {
     const t = { to: to, subject: subject, name: CONFIG.SENDER_NAME, body: htmlToText_(html) };
     if (CONFIG.REPLY_TO) t.replyTo = CONFIG.REPLY_TO;
-    MailApp.sendEmail(t);
+    deliver_(t);
     return;
   }
   const doc = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + h_(subject) + '</title></head>' +
@@ -1025,7 +1031,57 @@ function sendMail_(to, subject, html) {
     inlineImages: inlineImagesFor_(html)
   };
   if (CONFIG.REPLY_TO) opt.replyTo = CONFIG.REPLY_TO;
-  MailApp.sendEmail(opt);
+  deliver_(opt);
+}
+
+/* Semua email keluar lewat sini. Dengan SENDER_EMAIL terisi, email dikirim lewat Gmail
+ * memakai alias "Kirim email sebagai" → Gmail meneruskannya lewat SMTP Hostinger,
+ * jadi pengirimnya benar-benar info@inhouse.id (SPF/DKIM domain inhouse.id). */
+let SENDER_CACHE = null;
+function senderState_() {
+  if (SENDER_CACHE) return SENDER_CACHE;
+  const want = String(CONFIG.SENDER_EMAIL || '').trim().toLowerCase();
+  const owner = String(Session.getEffectiveUser().getEmail() || '').toLowerCase();
+  if (!want) return (SENDER_CACHE = { mode: 'owner', from: owner });
+  if (want === owner) return (SENDER_CACHE = { mode: 'owner', from: owner });
+  const aliases = GmailApp.getAliases().map(a => String(a).toLowerCase());
+  return (SENDER_CACHE = aliases.indexOf(want) >= 0
+    ? { mode: 'alias', from: CONFIG.SENDER_EMAIL.trim(), owner: owner }
+    : { mode: 'missing', from: CONFIG.SENDER_EMAIL.trim(), owner: owner, aliases: aliases });
+}
+function deliver_(o) {
+  const st = senderState_();
+  if (st.mode === 'missing') throw new Error('Alamat pengirim ' + st.from + ' belum terdaftar sebagai "Kirim email sebagai" di Gmail ' +
+    st.owner + '. Buka menu IHSR CECS → Cek pengirim email untuk panduannya. Email TIDAK terkirim.');
+  if (st.mode === 'owner') { MailApp.sendEmail(o); return; }
+  const opt = { name: o.name || CONFIG.SENDER_NAME, from: st.from };
+  if (o.htmlBody) opt.htmlBody = o.htmlBody;
+  if (o.inlineImages && Object.keys(o.inlineImages).length) opt.inlineImages = o.inlineImages;
+  if (o.replyTo) opt.replyTo = o.replyTo;
+  GmailApp.sendEmail(o.to, o.subject, o.body || ' ', opt);
+}
+
+// Menu: cek apakah info@inhouse.id siap dipakai, lalu kirim 1 email uji ke akun admin.
+function cekPengirimEmail() {
+  const ui = SpreadsheetApp.getUi();
+  SENDER_CACHE = null;
+  const st = senderState_();
+  if (st.mode === 'missing') {
+    ui.alert('Pengirim belum siap',
+      st.from + ' belum terdaftar di Gmail pemilik skrip (' + st.owner + ').\n\n' +
+      'Masuk ke Gmail ' + st.owner + ' → ⚙ Lihat semua setelan → Akun dan Impor → Kirim email sebagai → Tambahkan alamat email lain:\n' +
+      '• Nama: ' + CONFIG.SENDER_NAME + '\n• Email: ' + st.from + '\n• Hapus centang "Perlakukan sebagai alias"\n' +
+      '• Server SMTP: smtp.hostinger.com  · Port 465 · SSL\n• Nama pengguna: ' + st.from + '  · Sandi: sandi mailbox Hostinger\n\n' +
+      'Gmail mengirim kode konfirmasi ke ' + st.from + ' (buka di Webmail Hostinger). Setelah dikonfirmasi, jalankan menu ini lagi.' +
+      (st.aliases.length ? '\n\nAlamat yang sudah terdaftar: ' + st.aliases.join(', ') : ''), ui.ButtonSet.OK);
+    return;
+  }
+  const to = String(CONFIG.TEST_EMAIL || '').trim() || Session.getActiveUser().getEmail() || st.owner;
+  const go = ui.alert('Pengirim siap', 'Email akan dikirim dari: ' + CONFIG.SENDER_NAME + ' <' + st.from + '>\n\nKirim 1 email uji ke ' + to + '?', ui.ButtonSet.YES_NO);
+  if (go !== ui.Button.YES) return;
+  deliver_({ to: to, name: CONFIG.SENDER_NAME, subject: 'Uji pengirim — In House Sports Research',
+    body: 'Halo,\n\nIni email uji dari sistem registrasi CECS Level I 2027. Jika email ini masuk dari ' + st.from + ', pengaturan pengirim sudah benar.\n\nSalam,\nIn House Sports Research' });
+  ui.alert('Terkirim', 'Email uji terkirim ke ' + to + '. Cek alamat pengirimnya dan pastikan masuk Inbox.', ui.ButtonSet.OK);
 }
 
 function inlineImagesFor_(html) {
@@ -1077,10 +1133,10 @@ function tesPengirimanEmail() {
     linkDp: CONFIG.SITE_URL + '/bayar?demo=1&t=dp', linkLunas: CONFIG.SITE_URL + '/bayar?demo=1&t=pelunasan'
   };
   const { subject, html } = emailRegistrasi_(D, 'Terverifikasi');
-  MailApp.sendEmail({ to: to, name: CONFIG.SENDER_NAME, subject: 'Tes 1/3 — email uji IHSR',
+  deliver_({ to: to, name: CONFIG.SENDER_NAME, subject: 'Tes 1/3 — email uji IHSR',
     body: 'Halo,\n\nIni email uji dari sistem registrasi In House Sports Research. Tidak perlu dibalas.\n\nSalam,\nIHSR' });
   Utilities.sleep(3000);
-  MailApp.sendEmail({ to: to, name: CONFIG.SENDER_NAME, subject: 'Tes 2/3 — ' + subject, body: htmlToText_(html) });
+  deliver_({ to: to, name: CONFIG.SENDER_NAME, subject: 'Tes 2/3 — ' + subject, body: htmlToText_(html) });
   Utilities.sleep(3000);
   const mode = CONFIG.EMAIL_MODE; CONFIG.EMAIL_MODE = 'html';
   try { sendMail_(to, 'Tes 3/3 — ' + subject, html); } finally { CONFIG.EMAIL_MODE = mode; }

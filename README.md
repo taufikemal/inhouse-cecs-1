@@ -55,6 +55,22 @@ Rumus MASTER_ADMIN dan DASHBOARD memakai pemisah `;` karena locale spreadsheet `
 Tarif tidak ditampilkan di form; tarif tetap dikelola di tab `TARIF_INTERNAL`. Kolom `KUNCI TARIF (Kategori|Paket)` di REGISTRASI_WEB memakai format yang sama dengan kunci di tab tersebut.
 
 
+## Pengirim email: info@inhouse.id
+
+Semua email ke peserta dan admin dikirim dari `CONFIG.SENDER_EMAIL` (`info@inhouse.id`, *mailbox* Hostinger).
+Apps Script mengirim lewat Gmail pemilik skrip dengan alias "Kirim email sebagai", dan Gmail meneruskannya
+lewat SMTP Hostinger. Dengan begitu SPF/DKIM yang dipakai adalah milik domain inhouse.id.
+
+1. Di Gmail akun pemilik skrip: ⚙ Lihat semua setelan → **Akun dan Impor** → **Kirim email sebagai** → Tambahkan alamat email lain.
+   Nama `In House Sports Research`, email `info@inhouse.id`, hapus centang "Perlakukan sebagai alias".
+2. SMTP: `smtp.hostinger.com`, port `465`, SSL. Nama pengguna `info@inhouse.id`, sandi = sandi *mailbox* Hostinger.
+3. Buka Webmail Hostinger info@inhouse.id, klik tautan konfirmasi dari Gmail.
+4. Di spreadsheet: menu **IHSR CECS → Cek pengirim email** (izinkan akses Gmail saat diminta), kirim email uji.
+5. hPanel Hostinger → Email → inhouse.id: pastikan **DKIM** aktif (SPF dan DMARC sudah terpasang).
+
+Selama alias belum terdaftar, email **tidak** dikirim (admin mendapat pesan galat) dan kolom status tidak ditandai,
+jadi bisa dikirim ulang setelah alias siap. Kosongkan `SENDER_EMAIL` untuk kembali mengirim dari Gmail pemilik skrip.
+
 ## Alur verifikasi admin (MASTER_ADMIN)
 
 `setup()` menambahkan kolom berwarna di kanan MASTER_ADMIN (abu = kontak, biru = registrasi, kuning = DP, hijau = pelunasan) dan menu **IHSR CECS** di spreadsheet.
