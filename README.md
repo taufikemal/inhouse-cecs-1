@@ -77,7 +77,7 @@ jadi bisa dikirim ulang setelah alias siap. Kosongkan `SENDER_EMAIL` untuk kemba
 
 | Tahap | Admin mengisi | Lalu | Peserta menerima |
 |---|---|---|---|
-| 02 Verifikasi data | `VERIFIKASI DATA DIRI` (Terverifikasi / Gagal Terverifikasi) + `Catatan Verifikasi` | Menu ① Kirim Email Registrasi | Status, ringkasan, *invoice*, rekening BRI, tombol **Pembayaran** (peserta memilih DP 50% atau Lunas) — atau catatan perbaikan |
+| 02 Verifikasi data | `VERIFIKASI DATA DIRI` (Terverifikasi / Gagal Terverifikasi) + `Catatan Verifikasi` | Menu ① Kirim Email Registrasi | Status, ringkasan, *invoice*, rekening BRI, tombol **Pembayaran** (peserta memilih DP 50% atau Lunas) — atau catatan perbaikan + tombol **Edit Data** (peserta memperbaiki data di halaman ringkasan; nomor registrasi tetap, status kembali Menunggu verifikasi) |
 | 04 Verifikasi DP | `VERIFIKASI DP` + `Catatan Verifikasi DP` (kolom G terisi otomatis dari nominal dilaporkan; koreksi bila beda) | Menu ② Kirim Email Verifikasi Mutasi DP | Status pembayaran, status kepesertaan, tombol **Unggah Bukti Pelunasan** (batas 16 Feb 2027) |
 | 05 Pengingat | — (otomatis 16 Feb 2027 08.00 WIB) | — | Sisa tagihan, rekening, tombol unggah; "abaikan jika sudah bayar" |
 | 05 Verifikasi pelunasan / bayar lunas | `VERIFIKASI PELUNASAN` + catatan (kolom H terisi otomatis). Peserta yang langsung **Lunas** tanpa DP juga diverifikasi di sini (kolom DP dibiarkan kosong) | Menu ③ Kirim Email Konfirmasi Lunas | Konfirmasi lunas + **Kode Peserta** (otomatis, mis. `CECS27-P001`, tersimpan di kolom KODE PESERTA) |

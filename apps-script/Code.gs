@@ -14,7 +14,7 @@
  * Setelah menempel kode ini: jalankan setup() sekali, lalu Terapkan → Kelola deployment → Edit → Versi baru.
  */
 
-const CODE_VERSION = '2026-12-21d';
+const CODE_VERSION = '2026-12-21e';
 const CONFIG = {
   SPREADSHEET_ID: '1VzZRQ_W5zF2qE6ckMYFIgYfSF5TCdjWoe9z4SIp2MGA',
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // dokumen registrasi (subfolder per peserta)
@@ -133,6 +133,7 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   if (p.action === 'info') return json_(paymentInfo_(p));
   if (p.action === 'version') return json_({ ok: true, version: CODE_VERSION });
+  if (p.action === 'edit') return json_(editInfo_(p));
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(CONFIG.PAGE_TITLE)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
@@ -143,7 +144,7 @@ function doPost(e) {
   let res;
   try {
     const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    res = payload.action === 'payment' ? submitPayment(payload) : submitRegistration(payload);
+    res = payload.action === 'payment' ? submitPayment(payload) : payload.action === 'update' ? updateRegistration(payload) : submitRegistration(payload);
   } catch (err) {
     res = fail_('Data tidak terbaca. Muat ulang halaman lalu coba lagi.');
   }
@@ -392,6 +393,142 @@ function validate_(r) {
     return { data: d };
   } catch (e) {
     return { error: e.message };
+  }
+}
+
+
+/* =====================================================================
+ * Edit data oleh peserta yang Gagal Terverifikasi (tombol "Edit Data" di email)
+ * Nomor registrasi tetap sama; status kembali "Menunggu verifikasi".
+ * ===================================================================== */
+
+function editContext_(id, token) {
+  id = clean_(id).toUpperCase(); token = clean_(token);
+  if (!id || !token) return { error: 'Link tidak lengkap. Buka tombol Edit Data dari email IHSR.' };
+  const ss = ss_();
+  const sh = masterSheet_(ss);
+  const m = masterMap_(sh);
+  const row = findMasterRow_(sh, m, id);
+  if (!row) return { error: 'Nomor registrasi tidak ditemukan.' };
+  const r = readMasterRow_(sh, m, row);
+  if (!r.token || String(r.token) !== token) return { error: 'Link tidak valid atau sudah diganti. Gunakan tombol dari email terbaru.' };
+  const raw = rawById_(ss, id);
+  if (!raw) return { error: 'Data registrasi tidak ditemukan.' };
+  let gate = { allowed: true, message: '' };
+  if (r.vData === 'Terverifikasi') gate = { allowed: false, message: 'Data registrasi kamu sudah terverifikasi, jadi tidak perlu diperbaiki lagi. Untuk perubahan, hubungi admin IHSR.' };
+  else if (r.vData !== 'Gagal Terverifikasi') gate = { allowed: false, message: 'Data kamu sedang menunggu verifikasi panitia. Halaman edit dibuka kembali bila panitia meminta perbaikan.' };
+  return { ss, sh, m, row, r, raw, id, gate };
+}
+
+// Ubah baris REGISTRASI_WEB kembali ke nilai isian formulir.
+function formFields_(raw) {
+  const f = {};
+  const txt = v => String(v == null ? '' : v).trim().replace(/^'/, ''); // nilai teks disimpan dengan awalan '
+  COLUMNS.forEach(([k]) => { if (k[0] !== '_' && k.indexOf('f_') !== 0) f[k] = raw[k] instanceof Date ? raw[k] : txt(raw[k]); });
+  f.kategori = f.inv_jenis ? 'Invitasi' : f.kategori === 'Peserta Umum' ? 'Umum' : f.kategori;
+  const t = raw.tgl_lahir;
+  if (t instanceof Date) f.tgl_lahir = Utilities.formatDate(t, Session.getScriptTimeZone() || 'Asia/Jakarta', 'yyyy-MM-dd');
+  else { const x = txt(t).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); f.tgl_lahir = x ? x[3] + '-' + x[2].padStart(2, '0') + '-' + x[1].padStart(2, '0') : ''; }
+  ['ok_data', 'ok_ketentuan', 'ok_privasi', 'ok_cecs', 'ok_komitmen', 'publikasi'].forEach(k => f[k] = ''); // pernyataan dicentang ulang
+  return f;
+}
+
+function editInfo_(p) {
+  try {
+    const ctx = editContext_(p.id, p.k);
+    if (ctx.error) return fail_(ctx.error);
+    const { r, raw, id, gate } = ctx;
+    const files = {};
+    Object.keys(FILE_SLOTS).forEach(s => { if (raw['f_' + s]) files[s] = FILE_SLOTS[s].label; });
+    return { ok: true, id: id, allowed: gate.allowed, message: gate.message, catatan: String(r.cData || ''),
+      fields: gate.allowed ? formFields_(raw) : { nama: String(raw.nama || '') }, files: gate.allowed ? files : {} };
+  } catch (err) {
+    console.error(err);
+    return fail_('Data registrasi tidak dapat dimuat. Coba lagi beberapa saat.');
+  }
+}
+
+function updateRegistration(payload) {
+  try {
+    if (!payload || typeof payload !== 'object') return fail_('Data tidak terbaca.');
+    const v = validate_(payload.fields || {});
+    if (v.error) return fail_(v.error);
+    const d = v.data;
+    const files = Array.isArray(payload.files) ? payload.files : [];
+    const bySlot = {};
+    files.forEach(f => { if (f && FILE_SLOTS[f.slot] && f.data) bySlot[f.slot] = f; });
+
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(30000)) return fail_('Server sedang sibuk. Tunggu sebentar lalu kirim lagi.');
+    let ctx;
+    try {
+      ctx = editContext_(payload.id, payload.k);
+      if (ctx.error) return fail_(ctx.error);
+      if (!ctx.gate.allowed) return fail_(ctx.gate.message);
+      const { ss, sh, m, row, r, raw, id } = ctx;
+      const needed = Object.keys(FILE_SLOTS).filter(k => FILE_SLOTS[k].need(d));
+      for (const slot of needed) {
+        const f = bySlot[slot];
+        if (f && !okMime_(f.mime)) return fail_('Format dokumen ' + FILE_SLOTS[slot].label + ' tidak didukung.');
+        if (!f && !raw['f_' + slot]) return fail_('Dokumen ' + FILE_SLOTS[slot].label + ' belum diunggah.');
+      }
+      const rawSh = getSheet_();
+      const ids = rawSh.getRange(2, 1, rawSh.getLastRow() - 1, 4).getValues();
+      const ri = ids.findIndex(x => String(x[0]).trim() === id);
+      if (ri < 0) return fail_('Data registrasi tidak ditemukan.');
+      if (CONFIG.BLOCK_DUPLICATE_EMAIL) {
+        const dup = ids.find(x => String(x[0]).trim() !== id && String(x[3]).toLowerCase() === d.email.toLowerCase() && x[2] !== 'Dibatalkan');
+        if (dup) return fail_('Email ini sudah dipakai nomor registrasi ' + dup[0] + '. Gunakan email lain atau hubungi admin IHSR.');
+      }
+      // Dokumen pengganti disimpan di folder peserta yang sama; dokumen lama tetap ada di folder.
+      let folder = null;
+      const fid = (String(raw._folder || '').match(/[-\w]{25,}/) || [])[0];
+      if (Object.keys(bySlot).length) {
+        try { folder = fid ? DriveApp.getFolderById(fid) : null; } catch (e) { folder = null; }
+        if (!folder) folder = DriveApp.getFolderById(CONFIG.FOLDER_ID).createFolder(id + ' — ' + safeName_(d.nama));
+      }
+      const links = {};
+      needed.forEach(slot => {
+        const f = bySlot[slot];
+        if (!f) { links['f_' + slot] = raw['f_' + slot]; return; }
+        const bytes = Utilities.base64Decode(f.data);
+        if (bytes.length > CONFIG.MAX_FILE_BYTES) throw new Error('Dokumen ' + FILE_SLOTS[slot].label + ' melebihi batas ukuran.');
+        const name = uniqueName_(folder, safeName_(d.nama) + '_' + FILE_SLOTS[slot].label, ext_(f.mime));
+        links['f_' + slot] = folder.createFile(Utilities.newBlob(bytes, f.mime, name)).getUrl();
+      });
+      const stamp = now_('dd/MM/yyyy HH:mm');
+      const note = 'Perbaikan data oleh peserta ' + stamp + (r.cData ? '. Catatan verifikasi sebelumnya: ' + r.cData : '');
+      const values = COLUMNS.map(([key]) => {
+        if (key === '_id' || key === '_ts') return raw[key];
+        if (key === '_status') return 'Menunggu verifikasi';
+        if (key === '_tarifkey') return d.kategori + '|' + d.paket;
+        if (key === '_folder') return folder ? folder.getUrl() : raw._folder;
+        if (key === '_catatan') return [String(raw._catatan || '').trim(), note].filter(Boolean).join('\n');
+        if (key.indexOf('f_') === 0) return links[key] || '';
+        return asText_(d[key]);
+      });
+      rawSh.getRange(ri + 2, 1, 1, COLUMNS.length).setValues([values]);
+      const set = (k, val) => { if (m[k]) sh.getRange(row, m[k]).setValue(val); };
+      set('nama', d.nama); set('kategori', d.kategori); set('paket', d.paket);
+      set('email', d.email); set('wa', asText_(d.wa));
+      if (folder) set('folder', folder.getUrl());
+      set('vData', ''); set('cData', ''); set('eReg', '');
+      set('catatan', String(r.catatan || '').replace(/ • Diperbaiki peserta .*$/, '') + ' • Diperbaiki peserta ' + stamp);
+      SpreadsheetApp.flush();
+      syncVerifikasi_(ss, sh, m, row);
+    } finally {
+      lock.releaseLock();
+    }
+    const id = ctx.id;
+    try {
+      if (CONFIG.SEND_RECEIPT) sendMail_(d.email, 'Perbaikan Data Diterima — ' + id + ' | CECS Level I 2027', emailReceipt_(id, d, true));
+      if (CONFIG.ADMIN_EMAIL) deliver_({ to: CONFIG.ADMIN_EMAIL, name: CONFIG.SENDER_NAME, subject: '[CECS27] Perbaikan data ' + id + ' — ' + d.nama,
+        body: d.nama + ' memperbaiki data registrasinya.\n' + kategoriLabel_(d.kategori, d.inv_jenis) + ' | Paket ' + d.paket + '\n\nVerifikasi ulang di tab MASTER_ADMIN.' });
+    } catch (e3) { console.warn('Email gagal: ' + e3); }
+    return { ok: true, id: id, updated: true };
+  } catch (err) {
+    console.error(err);
+    return fail_('Perbaikan gagal disimpan: ' + (err && err.message ? err.message : err) + '. Silakan coba lagi.');
   }
 }
 
@@ -678,7 +815,8 @@ function emailData_(r, raw, id) {
     harga: toNum_(r.harga), dpmin: toNum_(r.dpmin), dpMasuk: paid_(r).dp, lunasMasuk: paid_(r).lunas,
     total: paid_(r).total, sisa: paid_(r).sisa, invoice: String(r.invoice || ''), statusPeserta: String(r.statPeserta || ''),
     cData: String(r.cData || ''), cDp: String(r.cDp || ''), cLunas: String(r.cLunas || ''),
-    dpNominal: toNum_(r.dpNominal), lNominal: toNum_(r.lNominal), linkDp: link('dp'), linkLunas: link('pelunasan'), linkBayar: link('')
+    dpNominal: toNum_(r.dpNominal), lNominal: toNum_(r.lNominal), linkDp: link('dp'), linkLunas: link('pelunasan'), linkBayar: link(''),
+    linkEdit: CONFIG.SITE_URL + '/?edit=' + encodeURIComponent(id) + '&k=' + encodeURIComponent(r.token)
   };
 }
 
@@ -695,12 +833,13 @@ function summaryRows_(D) {
   return [['No. Registrasi', D.id], ['Nama', D.nama], ['Kategori', D.kategori], ['Paket', 'Paket ' + D.paket], ['Email', D.email], ['WhatsApp', D.wa]];
 }
 
-function emailReceipt_(id, d) {
+function emailReceipt_(id, d, perbaikan) {
   const D = { id, nama: d.nama, kategori: kategoriLabel_(d.kategori, d.inv_jenis), paket: d.paket, email: d.email, wa: d.wa };
   return layout_({
-    pre: 'Registrasi ' + id + ' sudah kami terima dan menunggu verifikasi panitia.',
-    title: 'Registrasi Diterima', pill: ['Menunggu Verifikasi', 'warn'], nama: d.nama,
-    intro: 'Terima kasih telah mendaftar <b>' + CONFIG.EVENT_NAME + '</b>. Data dan dokumen kamu sudah kami terima. Panitia akan memverifikasinya, lalu mengirim email berisi status verifikasi dan informasi pembayaran.',
+    pre: perbaikan ? 'Perbaikan data ' + id + ' sudah kami terima dan menunggu verifikasi ulang.' : 'Registrasi ' + id + ' sudah kami terima dan menunggu verifikasi panitia.',
+    title: perbaikan ? 'Perbaikan Data Diterima' : 'Registrasi Diterima', pill: ['Menunggu Verifikasi', 'warn'], nama: d.nama,
+    intro: perbaikan ? 'Perbaikan data registrasi kamu sudah kami terima. Panitia akan memeriksanya kembali, lalu mengirim email berisi hasil verifikasi dan informasi pembayaran.'
+      : 'Terima kasih telah mendaftar <b>' + CONFIG.EVENT_NAME + '</b>. Data dan dokumen kamu sudah kami terima. Panitia akan memverifikasinya, lalu mengirim email berisi status verifikasi dan informasi pembayaran.',
     blocks: [card_('Ringkasan Registrasi', summaryRows_(D)), steps_(1)]
   });
 }
@@ -732,8 +871,9 @@ function emailRegistrasi_(D, status) {
       intro: 'Terima kasih sudah mendaftar. Panitia belum dapat memverifikasi data registrasi kamu karena alasan berikut.',
       blocks: [
         note_('Catatan verifikasi', D.cData || 'Silakan hubungi panitia untuk detailnya.', 'bad'),
-        small_('Balas email ini dengan data atau dokumen yang sudah diperbaiki. Panitia akan memeriksa ulang dan mengirim email baru.'),
-        card_('Ringkasan Registrasi', summaryRows_(D))
+        card_('Ringkasan Registrasi', summaryRows_(D)),
+        button_('Edit Data', D.linkEdit),
+        small_('Tombol Edit Data membuka ringkasan registrasi kamu. Perbaiki bagian yang diminta, lalu kirim ulang. Nomor registrasi tetap sama, dan panitia akan memeriksa ulang lalu mengirim email baru.')
       ]
     })
   };
@@ -1186,7 +1326,7 @@ function tesPengirimanEmail() {
     id: 'CECS27-0000', nama: 'Peserta Uji', kategori: 'Umum', paket: 'Mandiri', email: to, wa: '081200000000',
     harga: 4000000, dpmin: 2000000, dpMasuk: 0, lunasMasuk: 0, total: 0, sisa: 4000000, invoice: CONFIG.INVOICE_PREFIX + '0000',
     statusPeserta: 'Belum resmi', cData: '', cDp: '', cLunas: '', dpNominal: 0, lNominal: 0,
-    linkDp: CONFIG.SITE_URL + '/bayar?demo=1&t=dp', linkLunas: CONFIG.SITE_URL + '/bayar?demo=1&t=pelunasan', linkBayar: CONFIG.SITE_URL + '/bayar?demo=1'
+    linkDp: CONFIG.SITE_URL + '/bayar?demo=1&t=dp', linkLunas: CONFIG.SITE_URL + '/bayar?demo=1&t=pelunasan', linkBayar: CONFIG.SITE_URL + '/bayar?demo=1', linkEdit: CONFIG.SITE_URL + '/?edit=demo'
   };
   const { subject, html } = emailRegistrasi_(D, 'Terverifikasi');
   deliver_({ to: to, name: CONFIG.SENDER_NAME, subject: 'Tes 1/3 — email uji IHSR',
@@ -1236,7 +1376,7 @@ function tesDesainEmail() {
   const D = {
     id: 'CECS27-0000', nama: 'Peserta Uji', kategori: 'Umum', paket: 'Mandiri', email: to, wa: '081200000000',
     harga: 4000000, dpmin: 2000000, invoice: CONFIG.INVOICE_PREFIX + '0000',
-    linkDp: CONFIG.SITE_URL + '/bayar?demo=1&t=dp', linkLunas: CONFIG.SITE_URL + '/bayar?demo=1&t=pelunasan', linkBayar: CONFIG.SITE_URL + '/bayar?demo=1'
+    linkDp: CONFIG.SITE_URL + '/bayar?demo=1&t=dp', linkLunas: CONFIG.SITE_URL + '/bayar?demo=1&t=pelunasan', linkBayar: CONFIG.SITE_URL + '/bayar?demo=1', linkEdit: CONFIG.SITE_URL + '/?edit=demo'
   };
   const save = { mode: CONFIG.EMAIL_MODE, logo: CONFIG.EMAIL_LOGO, bank: CONFIG.SHOW_BANK_LOGO };
   const run = (label, mode, logo, bank) => {
