@@ -14,7 +14,7 @@
  * Setelah menempel kode ini: jalankan setup() sekali, lalu Terapkan → Kelola deployment → Edit → Versi baru.
  */
 
-const CODE_VERSION = '2026-12-21b';
+const CODE_VERSION = '2026-12-21c';
 const CONFIG = {
   SPREADSHEET_ID: '1VzZRQ_W5zF2qE6ckMYFIgYfSF5TCdjWoe9z4SIp2MGA',
   FOLDER_ID: '1wBABieXnfSRP4yClz-dAxOXE722SudtiaJR009Bt1XShtYQWtd_HHZ3opl5M3B4pX2y6wIZ7', // dokumen registrasi (subfolder per peserta)
@@ -375,6 +375,11 @@ function validate_(r) {
     if (d.kategori === 'Peserta Umum') need('umum_latar', 'Latar belakang');
     need('pengalaman', 'Pengalaman sebagai pelatih/atlet');
     need('spesialisasi', 'Spesialisasi utama');
+    if (d.spesialisasi === 'Lainnya') { // pilihan "Lainnya" → peserta menulis sendiri nomornya
+      const lain = clean_(r.spesialisasi_lain);
+      if (!lain) throw new Error('Tulis nomor atletik utama (pilihan Lainnya).');
+      d.spesialisasi = 'Lainnya: ' + lain.slice(0, 120);
+    }
     oneOf('jersey', SIZES, 'Ukuran jersey');
     oneOf('polo', SIZES, 'Ukuran polo');
     if (d.paket === 'Lengkap') need('penginapan', 'Kebutuhan penginapan'); else d.penginapan = '';
