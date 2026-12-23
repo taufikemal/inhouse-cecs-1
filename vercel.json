@@ -3,8 +3,13 @@
   "cleanUrls": true,
   "redirects": [
     {
-      "source": "/:path*",
-      "destination": "https://cecs-1.inhouse.id/:path*",
+      "source": "/",
+      "destination": "https://cecs-1.inhouse.id/",
+      "permanent": false
+    },
+    {
+      "source": "/(.*)",
+      "destination": "https://cecs-1.inhouse.id/$1",
       "permanent": false
     }
   ],
